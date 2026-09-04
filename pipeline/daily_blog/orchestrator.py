@@ -21,6 +21,7 @@ import daily_blog.publication_contract
 import daily_blog.publication_finalization
 import daily_blog.publication_images
 import daily_blog.publication_coverage
+import daily_blog.publication_url
 import daily_blog.publication_workflow
 import daily_blog.publisher
 import daily_blog.repositories
@@ -368,8 +369,16 @@ class DailyPublicationOrchestrator:
 					self.record.best_artifact_id, covered_post.artifact_id,
 				),
 			)
+			url_word = daily_blog.publication_url.select_url_word(
+				covered_post, self.route_runner, self.route_budget,
+				self.config.final_synthesis.reviewer_route, self.generator_root,
+				retry_attempts=self.config.final_synthesis.route_retry_attempts,
+				maximum_parallel_calls=self.config.final_synthesis.maximum_parallel_calls,
+			)
+			self.store.write_artifact("publication_url_word.json", url_word.to_dict())
 			validated = daily_blog.publication_workflow.validate_selected_post(
 				self, covered_post, surface,
+				url_word=url_word.word,
 				recovery=stage6_result.recovery_generation is not None,
 			)
 			if validated.source_post is not covered_post:

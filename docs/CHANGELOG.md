@@ -28,6 +28,11 @@
 
 ### Fixes and Maintenance
 
+- Daily-blog publication now asks an isolated word getter for the short final URL segment and
+  accepts a normalized `[a-z]+` value from its final `<single_word>` wrapper. A malformed or
+  unavailable response receives one fresh attempt; the code-owned `work` fallback keeps the dated
+  post publishable without using its title as a path source.
+
 - Removed the producer's post-import rejection of a `replaced` receipt. The mechanical importer
   owns date replacement, so a valid July 9 replacement can complete and receive rendered-page
   verification instead of being recorded as a crash after delivery.

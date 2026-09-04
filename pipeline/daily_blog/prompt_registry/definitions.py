@@ -528,6 +528,16 @@ IMAGE_DECORATION_PROMPT_SET = RegisteredPromptSet(
 		),
 	),
 )
+PUBLICATION_URL_PROMPT_SET = RegisteredPromptSet(
+	"stage8.publication-url", "publication-url-v1", (
+		_resource(
+			"word_getter",
+			"daily_blog_publication_url_v1.txt",
+			"52a76ac1f7760f64454f213ac1ddcab433655c4eae9187ec55d8003a71b5e97e",
+			("post",), "single-word-xml.v1",
+		),
+	),
+)
 REGISTERED_PROMPT_SETS = types.MappingProxyType({
 	prompt_set.stage_key: prompt_set
 	for prompt_set in (
@@ -540,6 +550,7 @@ REGISTERED_PROMPT_SETS = types.MappingProxyType({
 		CANDIDATE_SET_REVIEW_PROMPT_SET,
 		CONTEXT_REDUCTION_PROMPT_SET,
 		IMAGE_DECORATION_PROMPT_SET,
+		PUBLICATION_URL_PROMPT_SET,
 	)
 })
 
@@ -562,6 +573,7 @@ FINAL_SYNTHESIS_RESOURCE = FINAL_SYNTHESIS_PROMPT_SET.resource_by_key("synthesis
 CANDIDATE_SET_REVIEW_RESOURCE = CANDIDATE_SET_REVIEW_PROMPT_SET.resource_by_key("reviewer")
 CONTEXT_REDUCTION_RESOURCE = CONTEXT_REDUCTION_PROMPT_SET.resource_by_key("repository_summarizer")
 IMAGE_DECORATION_RESOURCE = IMAGE_DECORATION_PROMPT_SET.resource_by_key("decorator")
+PUBLICATION_URL_RESOURCE = PUBLICATION_URL_PROMPT_SET.resource_by_key("word_getter")
 
 
 #============================================

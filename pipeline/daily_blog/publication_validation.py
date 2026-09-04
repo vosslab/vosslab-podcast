@@ -5,10 +5,10 @@ import collections.abc
 import dataclasses
 import os
 import re
-import unicodedata
 
 # local repo modules
 import daily_blog.artifacts
+import daily_blog.publication_url
 import daily_blog.schema
 import daily_blog.publication_admission
 
@@ -20,7 +20,6 @@ PUBLICATION_REPAIR_REASONS = frozenset({
 })
 FRONT_MATTER_RE = re.compile(r"\A---\n(?P<metadata>.*?)\n---\n", re.DOTALL)
 H1_RE = re.compile(r"^#\s+(?P<title>\S.*?)\s*$", re.MULTILINE)
-SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 
 #============================================
@@ -121,16 +120,13 @@ def _body_and_metadata(content: str) -> tuple[str, dict[str, str] | None]:
 
 
 #============================================
-def _metadata(report_date: str, title: str, generator_run: str) -> dict[str, str]:
+def _metadata(report_date: str, generator_run: str, url_word: str) -> dict[str, str]:
 	"""Construct the one closed publisher metadata mapping from trusted inputs."""
-	decomposed = unicodedata.normalize("NFKD", title)
-	ascii_title = decomposed.encode("ascii", "ignore").decode("ascii").casefold()
-	slug = re.sub(r"[^a-z0-9]+", "-", ascii_title).strip("-")
-	if not slug or SLUG_RE.fullmatch(slug) is None:
-		raise RuntimeError("Publication title cannot produce a publisher slug.")
+	if type(url_word) is not str or daily_blog.publication_url.URL_WORD_RE.fullmatch(url_word) is None:
+		raise RuntimeError("Publication URL word is invalid.")
 	return {
 		"date": report_date,
-		"slug": slug,
+		"slug": url_word,
 		"generator_run": generator_run,
 		"evidence_manifest": "evidence.json",
 		"editorial_projection": "editorial_projection.json",
@@ -229,7 +225,9 @@ def validate_result_for_inputs(
 	if result.repaired:
 		body, metadata = _body_and_metadata(result.post.content)
 		titles = tuple(match.group("title") for match in H1_RE.finditer(body))
-		if len(titles) != 1 or metadata != _metadata(report_date, titles[0], run_id):
+		if len(titles) != 1 or metadata is None or metadata != _metadata(
+			report_date, run_id, metadata.get("slug", ""),
+		):
 			raise RuntimeError("Publication validation repair metadata is not canonical.")
 	return result
 
@@ -243,6 +241,7 @@ def validate_and_repair_complete_post(
 	approved_output_root: str,
 	generator_run: str,
 	surface: daily_blog.publication_admission.PublicationSurface,
+	url_word: str = daily_blog.publication_url.DEFAULT_URL_WORD,
 	recovery: bool = False,
 ) -> PublicationValidationResult:
 	"""Return one eligible post with canonical publisher metadata.
@@ -283,8 +282,8 @@ def validate_and_repair_complete_post(
 	if type(recovery) is not bool:
 		raise RuntimeError("Publication validation recovery scope is invalid.")
 	body, existing_metadata = _body_and_metadata(post.content)
-	body, title, heading_changed = _normalize_publication_heading(body, report_date)
-	canonical_metadata = _metadata(report_date, title, run_id)
+	body, _title, heading_changed = _normalize_publication_heading(body, report_date)
+	canonical_metadata = _metadata(report_date, run_id, url_word)
 	reason_set = set()
 	if heading_changed:
 		reason_set.add("publication_heading_normalized")

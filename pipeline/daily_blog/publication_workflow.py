@@ -678,6 +678,7 @@ def validate_selected_post(
 	post: daily_blog.artifacts.CompletePost,
 	surface: daily_blog.publication_admission.PublicationSurface,
 	*,
+	url_word: str,
 	recovery: bool,
 ) -> daily_blog.publication_validation.PublicationValidationResult:
 	"""Apply Stage 8 and advance the coordinator's sole best-artifact pointer."""
@@ -703,6 +704,7 @@ def validate_selected_post(
 		approved_output_root=os.path.abspath(coordinator.config.output_root),
 		generator_run=coordinator.run_id,
 		surface=surface,
+		url_word=url_word,
 		recovery=recovery,
 	)
 	daily_blog.publication_validation.validate_result_for_inputs(

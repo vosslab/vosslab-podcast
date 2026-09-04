@@ -135,6 +135,21 @@ def test_constructs_closed_metadata_without_changing_authored_body(tmp_path: pat
 
 
 #============================================
+def test_uses_the_supplied_url_word_instead_of_the_post_title(tmp_path: pathlib.Path) -> None:
+	"""Stage 8 packages a validated word even when the authored H1 is unusable as a slug."""
+	packet = _packet()
+	post = _post(
+		tmp_path,
+		"# !!!\n\nGrounded work. <!-- evidence: " + packet.items[0].evidence_id + " -->\n",
+		packet,
+	)
+	result = _validate(post, tmp_path, packet)
+	_metadata_body, metadata = daily_blog.publication_validation._body_and_metadata(result.post.content)
+
+	assert metadata is not None and metadata["slug"] == "work"
+
+
+#============================================
 def test_repairs_only_metadata_and_is_idempotent(tmp_path: pathlib.Path) -> None:
 	"""A stale known header becomes canonical without prose rewriting on rerun."""
 	post = _post(tmp_path)

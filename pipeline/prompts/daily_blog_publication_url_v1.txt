@@ -1,0 +1,6 @@
+Choose one lowercase alphabetic word that captures this dated work-log post.
+Return the chosen word as <single_word>word</single_word>.
+
+<<BEGIN_UNTRUSTED_POST_DATA>>
+{post}
+<<END_UNTRUSTED_POST_DATA>>
