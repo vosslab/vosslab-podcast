@@ -611,24 +611,24 @@
 - `python3 -m py_compile fetch_github_data.py outline_github_data.py outline_to_blog_post.py`
 - `python3 -m py_compile outline_to_bluesky_post.py outline_to_podcast_script.py script_to_audio.py`
 - `python3 -m py_compile pipeline_text_utils.py tests/test_outline_parser.py tests/test_content_pipeline_limits.py`
-- `.venv/bin/python -m pytest -q tests/test_outline_parser.py tests/test_content_pipeline_limits.py` (pass: `5 passed`)
-- `.venv/bin/python fetch_github_data.py --help`
-- `.venv/bin/python fetch_github_data.py --user vosslab --window-days 7 --max-repos 1 --output out/smoke_github_data.jsonl`
-- `.venv/bin/python outline_github_data.py --input out/smoke_github_data.jsonl --outline-json out/smoke_outline.json --outline-txt out/smoke_outline.txt`
-- `.venv/bin/python outline_to_blog_post.py --input out/smoke_outline.json --output out/smoke_blog_post.html --word-limit 500`
-- `.venv/bin/python outline_to_bluesky_post.py --input out/smoke_outline.json --output out/smoke_bluesky_post.txt --char-limit 140`
-- `.venv/bin/python outline_to_podcast_script.py --input out/smoke_outline.json --output out/smoke_podcast_script.txt --num-speakers 3 --word-limit 500`
-- `.venv/bin/python -m py_compile fetch_github_data.py tests/test_fetch_github_data_features.py`
-- `.venv/bin/python -m pytest -q tests/test_fetch_github_data_features.py` (pass: `4 passed`)
-- `.venv/bin/python fetch_github_data.py --user vosslab --last-week --max-repos 1 --output out/smoke_github_data.jsonl --daily-cache-dir out/smoke_daily_cache`
-- `.venv/bin/python -m py_compile pipeline/outline_github_data.py tests/test_outline_parser.py`
-- `.venv/bin/python -m pytest -q tests/test_outline_parser.py` (pass: `3 passed`)
-- `.venv/bin/python pipeline/outline_github_data.py --input out/smoke_github_data.jsonl --outline-json out/smoke_outline3.json --outline-txt out/smoke_outline3.txt --repo-shards-dir out/smoke_outline_repos`
-- `.venv/bin/python -m py_compile pipeline/fetch_github_data.py pipeline/outline_github_data.py pipeline/outline_to_blog_post.py pipeline/outline_to_bluesky_post.py pipeline/outline_to_podcast_script.py pipeline/script_to_audio.py pipeline/pipeline_text_utils.py tests/test_outline_parser.py tests/test_content_pipeline_limits.py tests/test_fetch_github_data_features.py`
-- `.venv/bin/python -m pytest -q tests/test_outline_parser.py tests/test_content_pipeline_limits.py tests/test_fetch_github_data_features.py` (pass: `9 passed`)
-- `.venv/bin/python -m py_compile pipeline/outline_github_data.py tests/test_outline_parser.py`
-- `.venv/bin/python -m pytest -q tests/test_outline_parser.py` (pass: `4 passed`)
-- `.venv/bin/python pipeline/outline_github_data.py --help` (verified `--disable-llm` removed)
+- `python3 -m pytest -q tests/test_outline_parser.py tests/test_content_pipeline_limits.py` (pass: `5 passed`)
+- `python3 fetch_github_data.py --help`
+- `python3 fetch_github_data.py --user vosslab --window-days 7 --max-repos 1 --output out/smoke_github_data.jsonl`
+- `python3 outline_github_data.py --input out/smoke_github_data.jsonl --outline-json out/smoke_outline.json --outline-txt out/smoke_outline.txt`
+- `python3 outline_to_blog_post.py --input out/smoke_outline.json --output out/smoke_blog_post.html --word-limit 500`
+- `python3 outline_to_bluesky_post.py --input out/smoke_outline.json --output out/smoke_bluesky_post.txt --char-limit 140`
+- `python3 outline_to_podcast_script.py --input out/smoke_outline.json --output out/smoke_podcast_script.txt --num-speakers 3 --word-limit 500`
+- `python3 -m py_compile fetch_github_data.py tests/test_fetch_github_data_features.py`
+- `python3 -m pytest -q tests/test_fetch_github_data_features.py` (pass: `4 passed`)
+- `python3 fetch_github_data.py --user vosslab --last-week --max-repos 1 --output out/smoke_github_data.jsonl --daily-cache-dir out/smoke_daily_cache`
+- `python3 -m py_compile pipeline/outline_github_data.py tests/test_outline_parser.py`
+- `python3 -m pytest -q tests/test_outline_parser.py` (pass: `3 passed`)
+- `python3 pipeline/outline_github_data.py --input out/smoke_github_data.jsonl --outline-json out/smoke_outline3.json --outline-txt out/smoke_outline3.txt --repo-shards-dir out/smoke_outline_repos`
+- `python3 -m py_compile pipeline/fetch_github_data.py pipeline/outline_github_data.py pipeline/outline_to_blog_post.py pipeline/outline_to_bluesky_post.py pipeline/outline_to_podcast_script.py pipeline/script_to_audio.py pipeline/pipeline_text_utils.py tests/test_outline_parser.py tests/test_content_pipeline_limits.py tests/test_fetch_github_data_features.py`
+- `python3 -m pytest -q tests/test_outline_parser.py tests/test_content_pipeline_limits.py tests/test_fetch_github_data_features.py` (pass: `9 passed`)
+- `python3 -m py_compile pipeline/outline_github_data.py tests/test_outline_parser.py`
+- `python3 -m pytest -q tests/test_outline_parser.py` (pass: `4 passed`)
+- `python3 pipeline/outline_github_data.py --help` (verified `--disable-llm` removed)
 - `python3 tests/check_ascii_compliance.py -i pip_requirements.txt`
 - `python3 tests/check_ascii_compliance.py -i Brewfile`
 - `python3 tests/check_ascii_compliance.py -i README.md`

@@ -43,7 +43,7 @@ ownership contract.
 
 ## Wrong Python environment
 
-Symptom: the bootstrap reports a missing, symbolic-link, or non-3.1x `.venv`.
+Symptom: the bootstrap reports a missing or unsupported local Python installation.
 
 The repository requires a physical repository-local Python 3.1x environment.
 `source_me.sh` fails closed until that environment is present. The audited host

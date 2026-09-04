@@ -1,51 +1,30 @@
+# source_me.sh - shell environment for running this repo's Python.
+# Usage: source source_me.sh && python3 ...
+# This is a bash script sourced into your shell, not run directly.
+
+# Require bash: the checks below and the repo's tab-indented shell style are
+# bash-specific. Fail loudly rather than misbehave under another shell.
 set | grep -q '^BASH_VERSION=' || echo "use bash for your shell"
 set | grep -q '^BASH_VERSION=' || exit 1
 
-# Only source ~/.bashrc if it has not already been loaded in this shell.
-if [[ -z "${BASHRC_COMMON_LOADED:-}" ]]; then
-	source "$HOME/.bashrc"
-fi
+# Source ~/.bashrc FIRST, before any repo-specific environment extension below.
+# ~/.bashrc applies local shell setup (PATH, etc.) and resets some variables --
+# it clears PYTHONPATH (verified). Anything that sets PYTHONPATH must run after
+# this line, or ~/.bashrc would wipe it.
+source ~/.bashrc
 
-# Set Python environment optimizations
+# Python runtime defaults: unbuffered stdout/stderr, and no .pyc/__pycache__
+# files written on import.
 export PYTHONUNBUFFERED=1
 export PYTHONDONTWRITEBYTECODE=1
 
-# Set repo-local Python import paths
+# --- Optional: repo-root import path (disabled by default) -------------------
+# Uncomment ONLY if this repo needs its repo-root modules importable when
+# commands run from a subdirectory without installing the repo -- most commonly
+# a repo-root package imported package-qualified (e.g. `import mypkg.thing`),
+# or scripts under tools/ or tests/ that import repo-root modules.
+# Must come after sourcing ~/.bashrc, which clears PYTHONPATH.
+# Assumes the repo is inside a Git work tree (git rev-parse).
 REPO_ROOT="$(git rev-parse --show-toplevel)"
-
-# ASVS 1.2.5 and 2.2.1: select only the quoted, repo-owned environment path and
-# positively verify its interpreter contract before it can affect command lookup.
-REPO_PYTHON_ENV="${REPO_ROOT}/.venv"
-if [[ ! -d "${REPO_PYTHON_ENV}" || -L "${REPO_PYTHON_ENV}" ]]; then
-	echo "Missing physical Python 3.1x environment: ${REPO_PYTHON_ENV}" >&2
-	echo "Create it with: python3 -m venv .venv" >&2
-	return 1
-fi
-if ! "${REPO_PYTHON_ENV}/bin/python3" -c \
-	'import sys; raise SystemExit(0 if sys.version_info[:2] == (3, 12) else 1)'
-then
-	echo "Repository environment must use Python 3.1x." >&2
-	return 1
-fi
-export VIRTUAL_ENV="${REPO_PYTHON_ENV}"
-if [[ "${PATH}" != "${VIRTUAL_ENV}/bin" && "${PATH}" != "${VIRTUAL_ENV}/bin:"* ]]; then
-	export PATH="${VIRTUAL_ENV}/bin:${PATH}"
-fi
-unset PYTHONHOME
-hash -r
-unset REPO_PYTHON_ENV
-
-# Add packages to PYTHONPATH
-unset PYTHONPATH
-export PYTHONPATH="${REPO_ROOT}/pipeline:${HOME}/nsh/local-llm-wrapper"
-
-echo "Environment configured:"
-echo "  REPO_ROOT=${REPO_ROOT}"
-echo "  PYTHON=$(command -v python3)"
-echo "  PYTHONPATH=${PYTHONPATH}"
-echo ""
-echo "Agents run with :"
-echo "  source source_me.sh && python3 script.py"
-echo "  source source_me.sh && pytest tests/"
-
+export PYTHONPATH="$REPO_ROOT${PYTHONPATH:+:$PYTHONPATH}"
 unset REPO_ROOT

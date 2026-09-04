@@ -28,6 +28,10 @@
 
 ### Fixes and Maintenance
 
+- Removed the producer's post-import rejection of a `replaced` receipt. The mechanical importer
+  owns date replacement, so a valid July 9 replacement can complete and receive rendered-page
+  verification instead of being recorded as a crash after delivery.
+
 - `make_blog.py` now runs with the system Python selected by its shebang; it no longer relaunches
   itself through a repository-local virtual environment.
 

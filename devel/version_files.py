@@ -11,8 +11,6 @@ import version_lib
 
 SKIP_DIRS = {
 	".git",
-	".venv",
-	"venv",
 	"env",
 	"build",
 	"dist",

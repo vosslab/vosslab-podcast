@@ -51,7 +51,7 @@ PUBLISHER_READER_FILES = (
 def _publisher_copy_ignores(directory: str, names: list[str]) -> set[str]:
 	"""Exclude mutable and generated publisher state from the controlled copy."""
 	ignored = set(shutil.ignore_patterns(
-		".git", ".venv", "generated", "site", "data", "__pycache__",
+		".git", "generated", "site", "data", "__pycache__",
 	)(directory, names))
 	if pathlib.Path(directory) == PUBLISHER_ROOT:
 		# ASVS 15.2.2: the E2E exercises the real publisher runtime without
@@ -315,8 +315,7 @@ def _runtime(
 		mirror_refresh=lambda *_args: mirrors, activity_locator=lambda *_args: activities,
 		evidence_assembler=lambda *_args: (packet, assets),
 		route_runner=runner,
-	publisher_function=lambda repository, transfer, **kwargs: daily_blog.publisher.import_bundle(
-		repository, transfer, replace_existing=kwargs["replace_existing"]),
+	publisher_function=daily_blog.publisher.import_bundle,
 		page_verifier=page_verifier,
 	), runner
 
@@ -380,7 +379,7 @@ def _success_and_overwrite() -> None:
 			stack.enter_context(unittest.mock.patch.object(make_blog, "SETTINGS_PATH", replacement_root / "settings.yaml"))
 			stack.enter_context(unittest.mock.patch.object(make_blog, "OUTPUT_ROOT", replacement_root / "output-pipeline"))
 			with unittest.mock.patch("daily_blog.orchestrator.new_run_id", return_value="controlled-replacement"):
-				if make_blog.command(["--date", REPORT_DATE, "--yes"], runtime=replacement_runtime) != 0:
+				if make_blog.command(["--date", REPORT_DATE], runtime=replacement_runtime) != 0:
 					raise RuntimeError("Same-date replacement command failed.")
 			replacement = _assert_date_summary_retains_run(replacement_root, "controlled-replacement")
 			_assert_published(publisher, replacement)

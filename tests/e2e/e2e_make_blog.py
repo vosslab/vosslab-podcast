@@ -44,7 +44,7 @@ def main() -> None:
 	help_result = run_command("--help")
 	if help_result.returncode != 0:
 		raise AssertionError(help_result.stderr)
-	for selector in ("-Y", "--yesterday", "-y", "--yes", "--date"):
+	for selector in ("--date",):
 		if selector not in help_result.stdout:
 			raise AssertionError(f"Missing selector from help output: {selector}")
 

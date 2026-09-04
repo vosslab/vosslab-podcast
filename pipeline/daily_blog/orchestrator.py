@@ -48,19 +48,11 @@ def invoke_publisher(
 	publisher_function: collections.abc.Callable,
 	daily_blog_repository: str,
 	transfer: daily_blog.publication_contract.SealedBundleTransfer,
-	*,
-	replace_existing: bool,
 ) -> dict:
-	"""Invoke the publisher through the explicit replacement-intent boundary."""
-	if type(replace_existing) is not bool:
-		raise RuntimeError("Replace-existing state must be Boolean.")
+	"""Invoke the date-owned publisher with one sealed transfer."""
 	if type(transfer) is not daily_blog.publication_contract.SealedBundleTransfer:
 		raise RuntimeError("Daily-blog publisher requires one sealed bundle transfer.")
-	result = publisher_function(
-		daily_blog_repository,
-		transfer,
-		replace_existing=replace_existing,
-	)
+	result = publisher_function(daily_blog_repository, transfer)
 	if not isinstance(result, collections.abc.Mapping):
 		raise RuntimeError("Daily-blog publisher must return a mapping.")
 	result_copy = dict(result)
@@ -183,16 +175,12 @@ class DailyPublicationOrchestrator:
 		refresh_mirrors: bool = True,
 		contract: daily_blog.prompt_registry.definitions.EditorialContract | None = None,
 		snapshot: daily_blog.editorial.PromptContractSnapshot | None = None,
-		force_regeneration: bool = False,
 		command_started_at: str | None = None,
 	) -> None:
 		"""Bind explicit lifecycle dependencies for one report-date-owned run."""
 		daily_blog.activity.build_date_window(report_date, config.report_timezone)
-		if type(force_regeneration) is not bool:
-			raise RuntimeError("Force-regeneration state must be Boolean.")
 		self.config = config
 		self.report_date = report_date
-		self.force_regeneration = force_regeneration
 		self.runtime = daily_blog.publication_workflow.require_runtime(runtime)
 		# ASVS 2.2.1: normalize the optional construction seam once. Downstream
 		# editorial operations always receive one concrete execution adapter.
@@ -400,7 +388,7 @@ class DailyPublicationOrchestrator:
 				daily_blog.publication_finalization.SealedPublicationInput(
 					self.report_date, self.run_id, self.config.output_root, self.config.output_owner,
 					self.config.daily_blog_repository, self.generator_identity,
-					self.force_regeneration, acquisition.roster, surface,
+					acquisition.roster, surface,
 					image_selection.assets, validated.post, acquisition.active_roster,
 				),
 				self.cache, self.store, self.record, self._start, self._complete,
@@ -462,7 +450,6 @@ def run_daily_publication_locked(
 	refresh_mirrors: bool = True,
 	contract: daily_blog.prompt_registry.definitions.EditorialContract | None = None,
 	snapshot: daily_blog.editorial.PromptContractSnapshot | None = None,
-	force_regeneration: bool = False,
 	runtime: daily_blog.publication_workflow.PublicationRuntime | None = None,
 	*,
 	command_started_at: str,
@@ -473,7 +460,7 @@ def run_daily_publication_locked(
 		config, report_date, route_runner=route_runner, publisher_function=publisher_function,
 		repository_loader=repository_loader, refresh_mirrors=refresh_mirrors,
 		contract=daily_blog.prompt_registry.editorial_contracts.active_contract(), snapshot=prompt_snapshot,
-		force_regeneration=force_regeneration, runtime=runtime,
+		runtime=runtime,
 		command_started_at=command_started_at,
 	)
 	result = orchestrator.run()
@@ -492,7 +479,6 @@ def run_daily_publication(
 	refresh_mirrors: bool = True,
 	contract: daily_blog.prompt_registry.definitions.EditorialContract | None = None,
 	snapshot: daily_blog.editorial.PromptContractSnapshot | None = None,
-	force_regeneration: bool = False,
 	runtime: daily_blog.publication_workflow.PublicationRuntime | None = None,
 ) -> tuple[str, dict]:
 	"""Validate, lock, and execute one report-date-owned publication run."""
@@ -502,7 +488,7 @@ def run_daily_publication(
 		result = run_daily_publication_locked(
 			config, report_date, route_runner=route_runner, publisher_function=publisher_function,
 			repository_loader=repository_loader, refresh_mirrors=refresh_mirrors,
-			snapshot=prompt_snapshot, force_regeneration=force_regeneration,
+			snapshot=prompt_snapshot,
 			runtime=runtime, command_started_at=command_started_at,
 		)
 	return result

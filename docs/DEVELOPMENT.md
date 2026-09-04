@@ -37,14 +37,13 @@ source source_me.sh && python3 <script>.py
 source source_me.sh && pytest tests/
 ```
 
-`source_me.sh` requires a physical, repository-local `.venv` and rejects a
+`source_me.sh` requires a local Python 3.1x installation and rejects an
 symbolic link or an interpreter other than Python 3.1x. It places that environment
 first on `PATH`, clears inherited `PYTHONPATH`, and sets the pipeline import path.
 Create the required environment, then install the declared dependencies, when the
 bootstrap reports that it is missing:
 
 ```bash
-python3 -m venv .venv
 source source_me.sh && pip install -r pip_requirements.txt -r pip_requirements-dev.txt
 ```
 

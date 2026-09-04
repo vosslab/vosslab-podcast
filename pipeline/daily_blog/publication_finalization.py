@@ -33,7 +33,6 @@ class SealedPublicationInput:
 	output_owner: str
 	publisher_repository: str
 	generator_identity: daily_blog.publication_contract.PublicationIdentity
-	force_regeneration: bool
 	roster: daily_blog.repository_contracts.RepositoryRoster
 	publication_surface: daily_blog.publication_admission.PublicationSurface
 	assets: dict[str, bytes]
@@ -58,7 +57,6 @@ class SealedPublicationInput:
 			or not self.output_owner
 			or type(self.publisher_repository) is not str
 			or not os.path.isabs(self.publisher_repository)
-			or type(self.force_regeneration) is not bool
 			or type(self.generator_identity) is not daily_blog.publication_contract.PublicationIdentity
 			or type(self.roster) is not daily_blog.repository_contracts.RepositoryRoster
 			or type(self.publication_surface) is not daily_blog.publication_admission.PublicationSurface
@@ -235,12 +233,10 @@ class PublicationFinalizationCoordinator:
 		phase_input = {
 			"bundle_sha256": bundle["bundle_sha256"],
 			"publisher_repository": self.value.publisher_repository,
-			"replace_existing": self.value.force_regeneration,
 		}
 		self.start_phase("site_import", phase_input)
 		publisher_result = self.publish(
 			self.publisher_function, self.value.publisher_repository, transfer,
-			replace_existing=self.value.force_regeneration,
 		)
 		result = daily_blog.publisher.validate_import_receipt(
 			publisher_result, bundle["bundle_sha256"], self.value.report_date,

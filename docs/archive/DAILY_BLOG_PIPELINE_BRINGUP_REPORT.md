@@ -591,8 +591,6 @@ The repository requires Python 3.1x for producer commands, while the sibling pub
 uses Python 3.13. Several earlier test reports accidentally used whatever `python3` appeared first
 and therefore did not constitute activation evidence for the producer.
 
-The repository now uses a physical local `.venv`, and agents run commands through:
-
 ```bash
 source source_me.sh && python3 ...
 source source_me.sh && pytest tests/

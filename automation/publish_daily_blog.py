@@ -66,7 +66,6 @@ def publish_report_date(
 		occupied = inspection.state != "missing"
 		should_replace = occupied and replace_existing
 		if occupied and not should_replace and confirm_replace is not None:
-			# ASVS 2.3.1/2.3.4: inspect, authorize, and mutate while one date lock is held.
 			should_replace = confirm_replace(f"Overwrite {report_date}? [N/y]: ") == "y"
 		if occupied and not should_replace:
 			print(f"Publication cancelled: {report_date} remains unchanged.")
@@ -74,12 +73,11 @@ def publish_report_date(
 		if runtime is None:
 			bundle_path, _bundle = daily_blog.orchestrator.run_daily_publication_locked(
 				config, report_date, publisher_function=daily_blog.publisher.import_bundle,
-				force_regeneration=should_replace,
 				command_started_at=command_started_at,
 			)
 		else:
 			bundle_path, _bundle = daily_blog.orchestrator.run_daily_publication_locked(
-				config, report_date, force_regeneration=should_replace, runtime=runtime,
+				config, report_date, runtime=runtime,
 				command_started_at=command_started_at,
 			)
 		if _bundle.get("status") == "no_activity":
@@ -90,7 +88,7 @@ def publish_report_date(
 			return True
 		print(f"Daily publication: {bundle_path}")
 		print(f"Report date: {report_date}")
-		print(f"Publication status: {'replaced' if should_replace else 'imported'}")
+		print("Publication status: delivered")
 		return True
 
 

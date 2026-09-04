@@ -607,26 +607,18 @@ def _publisher_stdout(
 def import_bundle(
 	daily_blog_repository: str,
 	transfer: daily_blog.publication_contract.SealedBundleTransfer,
-	*,
-	replace_existing: bool = False,
 ) -> dict:
 	"""Run the publisher transaction from one immutable producer byte snapshot."""
 	repository = _trusted_root(daily_blog_repository)
 	if not os.path.isfile(os.path.join(repository, "scripts", "import_publication_bundle.py")):
 		raise RuntimeError("Daily-blog bundle importer is unavailable.")
-	if type(replace_existing) is not bool:
-		raise RuntimeError("Replace-existing state must be Boolean.")
 	if type(transfer) is not daily_blog.publication_contract.SealedBundleTransfer:
 		raise RuntimeError("Daily-blog bundle import requires one sealed bundle transfer.")
 	script = "source source_me.sh && python3 scripts/import_publication_bundle.py --bundle-stdin"
-	if replace_existing:
-		script += " --replace-existing"
 	stdout = _publisher_stdout(repository, script, transfer)
 	importer_result = daily_blog.publisher_contract.parse_import_result(
 		stdout, report_date=transfer.report_date, bundle_sha256=transfer.bundle_sha256,
 	)
-	if importer_result["status"] == "replaced" and not replace_existing:
-		raise RuntimeError("Daily-blog bundle importer replaced an unapproved report date.")
 	receipt = _delivered_receipt(repository, importer_result, transfer)
 	return receipt
 
@@ -680,10 +672,8 @@ def verify_published_page(daily_blog_repository: str, receipt: object) -> dict:
 def publish_and_verify(
 	daily_blog_repository: str,
 	transfer: daily_blog.publication_contract.SealedBundleTransfer,
-	*,
-	replace_existing: bool = False,
 ) -> dict:
 	"""Import first, then verify the reader-visible page in a separate phase."""
-	receipt = import_bundle(daily_blog_repository, transfer, replace_existing=replace_existing)
+	receipt = import_bundle(daily_blog_repository, transfer)
 	verified = verify_published_page(daily_blog_repository, receipt)
 	return verified

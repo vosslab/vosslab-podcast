@@ -171,27 +171,18 @@ def test_publication_inspection_uses_the_installed_post_and_release(tmp_path: pa
 
 
 #============================================
-@pytest.mark.parametrize(
-	("state", "force_regeneration"),
-	(("missing", False), ("current", True), ("invalid", True)),
-)
-def test_publication_inspection_controls_replacement_intent(
-	monkeypatch: pytest.MonkeyPatch, state: str, force_regeneration: bool,
+def test_publication_service_runs_an_explicit_date_without_state_preflight(
+	monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-	"""Only a missing date imports without asking the publisher to replace it."""
+	"""One selected date runs without a separate occupancy decision."""
 	config = types.SimpleNamespace(daily_blog_repository="/publisher")
-	observed: list[bool] = []
-	monkeypatch.setattr(
-		automation.publish_daily_blog.daily_blog.publication_state, "inspect_publication",
-		lambda _config, _date: daily_blog.publication_state.PublicationInspection(state),
-	)
 	monkeypatch.setattr(
 		automation.publish_daily_blog.daily_blog.orchestrator, "publication_date_lock",
 		lambda _config, _date: contextlib.nullcontext(),
 	)
 
 	def run_locked(_config: object, _date: str, **kwargs: object) -> tuple[str, dict]:
-		observed.append(kwargs["force_regeneration"])
+		assert set(kwargs) == {"command_started_at"}
 		return "/bundle", {"bundle_sha256": "a" * 64}
 
 	monkeypatch.setattr(
@@ -200,27 +191,17 @@ def test_publication_inspection_controls_replacement_intent(
 	)
 	automation.publish_daily_blog.publish_report_date(config, "2026-08-26")
 
-	assert observed == [force_regeneration]
-
 
 #============================================
-@pytest.mark.parametrize("replace_existing", [False, True])
-def test_invoke_publisher_passes_intent_and_copies_mapping_receipt(
-	replace_existing: bool,
-) -> None:
-	"""The publisher boundary passes its Boolean intent and isolates a mapping receipt."""
+def test_invoke_publisher_copies_mapping_receipt() -> None:
+	"""The date-owned publisher boundary isolates a mapping receipt."""
 	receipt = types.MappingProxyType({"status": "imported"})
-	observed = []
 
-	def publisher(_repository: str, _bundle: daily_blog.publication_contract.SealedBundleTransfer, *, replace_existing: bool) -> object:
-		observed.append(replace_existing)
+	def publisher(_repository: str, _bundle: daily_blog.publication_contract.SealedBundleTransfer) -> object:
 		return receipt
 
-	result = daily_blog.orchestrator.invoke_publisher(
-		publisher, "/publisher", _transfer(), replace_existing=replace_existing
-	)
+	result = daily_blog.orchestrator.invoke_publisher(publisher, "/publisher", _transfer())
 
-	assert observed == [replace_existing]
 	assert result == dict(receipt)
 
 
@@ -228,26 +209,11 @@ def test_invoke_publisher_passes_intent_and_copies_mapping_receipt(
 def test_invoke_publisher_rejects_nonmapping_receipt() -> None:
 	"""The publisher boundary rejects receipts without mapping semantics."""
 
-	def publisher(_repository: str, _bundle: daily_blog.publication_contract.SealedBundleTransfer, *, replace_existing: bool) -> object:
+	def publisher(_repository: str, _bundle: daily_blog.publication_contract.SealedBundleTransfer) -> object:
 		return [("status", "imported")]
 
 	with pytest.raises(RuntimeError, match="must return a mapping"):
-		daily_blog.orchestrator.invoke_publisher(
-			publisher, "/publisher", _transfer(), replace_existing=False
-		)
-
-
-#============================================
-def test_invoke_publisher_rejects_integer_replacement_intent() -> None:
-	"""Replacement intent accepts only the Boolean protocol value."""
-
-	def publisher(_repository: str, _bundle: daily_blog.publication_contract.SealedBundleTransfer, *, replace_existing: bool) -> object:
-		return {}
-
-	with pytest.raises(RuntimeError, match="must be Boolean"):
-		daily_blog.orchestrator.invoke_publisher(
-			publisher, "/publisher", _transfer(), replace_existing=1
-		)
+		daily_blog.orchestrator.invoke_publisher(publisher, "/publisher", _transfer())
 
 
 #============================================
@@ -277,7 +243,7 @@ def test_finalization_keeps_bundle_logical_while_importer_receives_absolute_path
 	imported: list[daily_blog.publication_contract.SealedBundleTransfer] = []
 	lifecycle: list[str] = []
 
-	def publisher(_root: str, transfer: daily_blog.publication_contract.SealedBundleTransfer, *, replace_existing: bool) -> dict:
+	def publisher(_root: str, transfer: daily_blog.publication_contract.SealedBundleTransfer) -> dict:
 		imported.append(transfer)
 		lifecycle.append("site_import")
 		bundle = json.loads(next(entry.contents for entry in transfer.entries if entry.path == "bundle.json"))
@@ -314,7 +280,7 @@ def test_finalization_keeps_bundle_logical_while_importer_receives_absolute_path
 	value = daily_blog.publication_finalization.SealedPublicationInput(
 		packet.report_date, coordinator.run_id, config.output_root, config.output_owner,
 		config.daily_blog_repository, coordinator.generator_identity,
-		coordinator.force_regeneration, roster, _surface(packet), {}, post, _active_roster(packet, roster),
+		roster, _surface(packet), {}, post, _active_roster(packet, roster),
 	)
 	def finalizer_start(phase: str, value: object) -> str:
 		"""Record the bundle handoff while retaining the run's real phase transition."""

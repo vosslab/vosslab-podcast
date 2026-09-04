@@ -14,7 +14,7 @@ import collections.abc
 # scratch exclusions are applied by path_has_skip_dir; per-test exclusions go
 # through the extra_filter callable on discover_files.
 SKIP_DIRS = frozenset({
-	".git", ".venv", "__pycache__", ".pytest_cache", ".mypy_cache",
+	".git", "__pycache__", ".pytest_cache", ".mypy_cache",
 	"old_shell_folder", "legacy",
 })
 
