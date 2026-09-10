@@ -1,3 +1,12 @@
+## 2026-09-09
+
+### Behavior or Interface Changes
+
+- Stage 5 now gives the game created during a week's Stump the Vibe Coder podcast the lead ranking
+  and strongest daily-outline emphasis when that game is present in the supplied work. The revised
+  human-approved rubrics are pinned as the `daily-outline-v2` prompt set; the v1 editions remain
+  unchanged for provenance.
+
 ## 2026-09-04
 
 ### Behavior or Interface Changes

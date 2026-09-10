@@ -90,9 +90,10 @@ def pytest_sessionstart(session: pytest.Session) -> None:
 #   - Recursive directory exclusions need an explicit /** because fnmatch's *
 #     does not cross "/". Use "temp_scripts/**" to exclude a whole subtree.
 #
-# This repository excludes one human-owned, byte-protected contract from the
+# This repository excludes human-owned, byte-protected contracts from the
 # two auto-fixing hygiene tests. Those vendored tests would otherwise rewrite
-# its intentional Unicode and trailing spaces in place.
+# intentional Unicode or trailing spaces in place. The approved v2 Stage 5
+# rubrics use exact human-approved wording and remain byte-protected.
 # Cross-overlay doc references (a template doc naming a doc that ships from a
 # different overlay or the universal docs/ tree) use a backticked name, not a
 # markdown link: no single relative link is valid both in the split template
@@ -104,8 +105,16 @@ def pytest_sessionstart(session: pytest.Session) -> None:
 #       "pyflakes_code_lint": ["devel/scratch_*.py"],
 #   }
 REPO_HYGIENE_FILTERS = {
-	"ascii_compliance": ["docs/BLOG_CONTRACT.md"],
-	"whitespace": ["docs/BLOG_CONTRACT.md"],
+	"ascii_compliance": [
+		"docs/BLOG_CONTRACT.md",
+		"pipeline/prompts/daily_blog_daily_outline_rubric_v2.md",
+		"pipeline/prompts/daily_blog_story_ranking_rubric_v2.md",
+	],
+	"whitespace": [
+		"docs/BLOG_CONTRACT.md",
+		"pipeline/prompts/daily_blog_daily_outline_rubric_v2.md",
+		"pipeline/prompts/daily_blog_story_ranking_rubric_v2.md",
+	],
 }
 
 # === OPTIONAL_HELPERS_MENU ===

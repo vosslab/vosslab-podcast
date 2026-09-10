@@ -413,13 +413,13 @@ STORY_RANKING_RESOURCES: tuple[RegisteredPromptResource, ...] = (
 		),
 		_resource(
 			"ranking_rubric",
-			"daily_blog_story_ranking_rubric_v1.md",
-			"d96186dcd4bf0d3382e92be577a7106eabbb9fc9038522502fbbf7ad25e0ab2b",
+			"daily_blog_story_ranking_rubric_v2.md",
+			"3abc4b359f86e767c1d80f2ac58075969b14e8f910aa0b9725b5d61319280611",
 			(), "rubric-markdown.v1",
 		),
 )
 DAILY_OUTLINE_PROMPT_SET = RegisteredPromptSet(
-	"stage5.daily-outline", "daily-outline-v1", STORY_RANKING_RESOURCES + (
+	"stage5.daily-outline", "daily-outline-v2", STORY_RANKING_RESOURCES + (
 		_resource(
 			"writer",
 			"daily_blog_daily_outline_writer_v1.txt",
@@ -429,8 +429,8 @@ DAILY_OUTLINE_PROMPT_SET = RegisteredPromptSet(
 		),
 		_resource(
 			"outline_rubric",
-			"daily_blog_daily_outline_rubric_v1.md",
-			"dfca56e4309b3761ad6c9d55b9beecccdb66cedf954e2e14129687af52070c24",
+			"daily_blog_daily_outline_rubric_v2.md",
+			"4cca3e6a50c27f7c0cccfd4230e35bfa5a7624a1ee176771fc1fcf5b490f1ecc",
 			(), "rubric-markdown.v1",
 		),
 	),
