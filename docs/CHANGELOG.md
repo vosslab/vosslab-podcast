@@ -28,6 +28,9 @@
 
 ### Fixes and Maintenance
 
+- The scheduled service sandbox now grants its mirror refresh lock directory write access, allowing
+  selected repository clones to be refreshed without broadening the cache-root sandbox boundary.
+
 - Daily-blog publication now asks an isolated word getter for the short final URL segment and
   accepts a normalized `[a-z]+` value from its final `<single_word>` wrapper. A malformed or
   unavailable response receives one fresh attempt; the code-owned `work` fallback keeps the dated
