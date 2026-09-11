@@ -68,6 +68,10 @@ An interactive explicit date instead asks `Overwrite YYYY-MM-DD? [N/y]:`; use `-
 explicit-date replacement must run unattended. The checked-in systemd user timer invokes the
 `--yesterday` form at 04:00 America/Chicago.
 
+A named report date runs from 04:00 that morning through 04:00 the following morning in the
+configured timezone. A Wednesday-night project completed at 02:00 Thursday therefore remains in the
+Wednesday publication.
+
 ## What completes a day
 
 The daily route moves from verified activity to a reader-visible page without losing its audit trail:

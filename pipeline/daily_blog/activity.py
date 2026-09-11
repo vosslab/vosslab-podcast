@@ -1,4 +1,4 @@
-"""Discover and locate Git commits within one Central-calendar report day."""
+"""Discover and locate Git commits within one cutoff-based local report day."""
 
 # Standard Library
 import datetime
@@ -16,11 +16,12 @@ import podlib.runtime_credentials
 
 
 COMMIT_MESSAGE_PREVIEW_CHARS = 160
+REPORT_DAY_CUTOFF = datetime.time(hour=4)
 
 
 #============================================
 def build_date_window(report_date: str, timezone_name: str) -> tuple[datetime.datetime, datetime.datetime]:
-	"""Return one exact local calendar-day interval."""
+	"""Return the local 04:00-to-04:00 interval owned by one report date."""
 	try:
 		selected = datetime.date.fromisoformat(report_date)
 	except ValueError as error:
@@ -29,9 +30,26 @@ def build_date_window(report_date: str, timezone_name: str) -> tuple[datetime.da
 		timezone_value = zoneinfo.ZoneInfo(timezone_name)
 	except zoneinfo.ZoneInfoNotFoundError as error:
 		raise RuntimeError(f"Invalid report timezone: {timezone_name}") from error
-	start = datetime.datetime.combine(selected, datetime.time.min, tzinfo=timezone_value)
-	end = start + datetime.timedelta(days=1)
+	start = datetime.datetime.combine(selected, REPORT_DAY_CUTOFF, tzinfo=timezone_value)
+	next_date = selected + datetime.timedelta(days=1)
+	end = datetime.datetime.combine(next_date, REPORT_DAY_CUTOFF, tzinfo=timezone_value)
 	return start, end
+
+
+#============================================
+def last_completed_report_date(moment: datetime.datetime, timezone_name: str) -> str:
+	"""Return the newest report date whose local 04:00 end has passed."""
+	if moment.tzinfo is None:
+		raise RuntimeError("Current report time must include a timezone.")
+	try:
+		timezone_value = zoneinfo.ZoneInfo(timezone_name)
+	except zoneinfo.ZoneInfoNotFoundError as error:
+		raise RuntimeError(f"Invalid report timezone: {timezone_name}") from error
+	local_moment = moment.astimezone(timezone_value)
+	report_date = local_moment.date() - datetime.timedelta(days=1)
+	if local_moment.time() < REPORT_DAY_CUTOFF:
+		report_date -= datetime.timedelta(days=1)
+	return report_date.isoformat()
 
 
 #============================================
@@ -153,15 +171,130 @@ def _snapshot_commits(
 
 
 #============================================
-def discover_daily_commits(owner: str, report_date: str, output_root: str) -> list[dict]:
-	"""Return one fresh GitHub account/date commit-search snapshot."""
+def _timestamp_in_window(
+	value: object,
+	label: str,
+	start: datetime.datetime,
+	end: datetime.datetime,
+) -> bool:
+	"""Return whether one canonical remote timestamp belongs to the local report day."""
+	timestamp = daily_blog.repository_contracts.canonical_utc_timestamp(value, label)
+	moment = datetime.datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+	local_moment = moment.astimezone(start.tzinfo)
+	return start <= local_moment < end
+
+
+#============================================
+def _utc_search_dates(
+	start: datetime.datetime,
+	end: datetime.datetime,
+) -> tuple[str, ...]:
+	"""Return every UTC calendar date touched by one local half-open day."""
+	utc = datetime.timezone.utc
+	first = start.astimezone(utc).date()
+	last = (end.astimezone(utc) - datetime.timedelta(microseconds=1)).date()
+	dates = []
+	current = first
+	while current <= last:
+		dates.append(current.isoformat())
+		current += datetime.timedelta(days=1)
+	return tuple(dates)
+
+
+#============================================
+def _project_repository_commit(repository: str, value: object) -> dict:
+	"""Project one direct repository-commit response into the account-search shape."""
+	if not isinstance(value, dict):
+		raise RuntimeError("GitHub repository commit response must be an object.")
+	commit = value.get("commit")
+	if not isinstance(commit, dict):
+		raise RuntimeError("GitHub repository commit metadata is incomplete.")
+	author = commit.get("author")
+	committer = commit.get("committer")
+	if not isinstance(author, dict) or not isinstance(committer, dict):
+		raise RuntimeError("GitHub repository commit attribution is incomplete.")
+	result = {
+		"repository": repository,
+		"sha": value.get("sha"),
+		"author_timestamp": author.get("date"),
+		"committer_timestamp": committer.get("date"),
+		"author_name": author.get("name"),
+		"message": commit.get("message"),
+		"url": value.get("html_url"),
+	}
+	return result
+
+
+#============================================
+def _created_report_day_repositories(
+	roster: daily_blog.repository_contracts.RepositoryRoster,
+	start: datetime.datetime,
+	end: datetime.datetime,
+) -> tuple[str, ...]:
+	"""Return roster members created during the selected local report day."""
+	result = []
+	for record in roster.repositories:
+		if _timestamp_in_window(record.created_at, "Repository creation time", start, end):
+			result.append(record.repository)
+	return tuple(result)
+
+
+#============================================
+def _canonical_discovered_commits(
+	owner: str,
+	values: list[dict],
+	start: datetime.datetime,
+	end: datetime.datetime,
+) -> list[dict]:
+	"""Filter, deduplicate, and order remote commit candidates for the local report day."""
+	by_identity: dict[tuple[str, str], dict] = {}
+	for value in values:
+		repository, sha = _commit_reference(value, owner)
+		if not _timestamp_in_window(
+			value.get("author_timestamp"), "GitHub commit author time", start, end,
+		):
+			continue
+		identity = (repository.casefold(), sha)
+		by_identity.setdefault(identity, value)
+	result = sorted(
+		by_identity.values(),
+		key=lambda item: (
+			str(item["repository"]).casefold(), str(item["author_timestamp"]), str(item["sha"]),
+		),
+	)
+	return result
+
+
+#============================================
+def discover_daily_commits(
+	owner: str,
+	report_date: str,
+	timezone_name: str,
+	output_root: str,
+	roster: daily_blog.repository_contracts.RepositoryRoster,
+) -> list[dict]:
+	"""Return fresh commits for the exact local day, including newly created repositories."""
 	if re.fullmatch(r"[A-Za-z0-9-]+", owner) is None:
 		raise RuntimeError("Daily commit discovery owner is invalid.")
-	datetime.date.fromisoformat(report_date)
+	if type(roster) is not daily_blog.repository_contracts.RepositoryRoster:
+		raise RuntimeError("Daily commit discovery requires an exact repository roster.")
+	if roster.owner.casefold() != owner.casefold():
+		raise RuntimeError("Daily commit discovery roster owner is invalid.")
+	start, end = build_date_window(report_date, timezone_name)
 	token = podlib.runtime_credentials.get_github_token()
 	cache_dir = os.path.join(output_root, owner, "daily_blog_cache", "github_commit_search_api")
 	client = podlib.github_client.GitHubClient(token, cache_dir=cache_dir)
-	return client.search_owner_commits(owner, report_date, use_cache=False)
+	commits = []
+	# GitHub's author-date qualifier uses UTC calendar dates. Search every UTC
+	# date touched by the configured local day, then apply the exact local window.
+	for search_date in _utc_search_dates(start, end):
+		commits.extend(client.search_owner_commits(owner, search_date, use_cache=False))
+	# Commit search is eventually consistent. A fresh direct query for repositories
+	# created during this report day prevents a new Wednesday-night project from vanishing.
+	for repository in _created_report_day_repositories(roster, start, end):
+		payload = client.list_commits(repository, start, end, use_cache=False)
+		commits.extend(_project_repository_commit(repository, item) for item in payload)
+	return _canonical_discovered_commits(owner, commits, start, end)
 
 
 #============================================

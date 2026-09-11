@@ -105,7 +105,7 @@ class AcquisitionCoordinator:
 		config = self.dependencies.config
 		commits = daily_blog.publication_workflow.discover_daily_commits(
 			self.dependencies.runtime, config.output_owner,
-			self.dependencies.report_date, config.output_root,
+			self.dependencies.report_date, config.report_timezone, config.output_root, roster,
 		)
 		if type(commits) is not list:
 			raise RuntimeError("Daily commit discovery must return a list.")

@@ -80,12 +80,19 @@ def refresh_mirrors(
 
 #============================================
 def discover_daily_commits(
-	runtime: PublicationRuntime, owner: str, report_date: str, output_root: str,
+	runtime: PublicationRuntime,
+	owner: str,
+	report_date: str,
+	timezone_name: str,
+	output_root: str,
+	roster: daily_blog.repository_contracts.RepositoryRoster,
 ) -> list[dict]:
-	"""Use the optional commit provider or GitHub's account/date search."""
+	"""Use the optional commit provider or fresh timezone-aware GitHub discovery."""
 	if runtime.commit_discovery is not None:
 		return runtime.commit_discovery(owner, report_date, output_root)
-	return daily_blog.activity.discover_daily_commits(owner, report_date, output_root)
+	return daily_blog.activity.discover_daily_commits(
+		owner, report_date, timezone_name, output_root, roster,
+	)
 
 
 #============================================

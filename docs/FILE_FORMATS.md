@@ -24,12 +24,14 @@ second publication namespace.
 
 ### Daily active roster
 
-`daily_active_roster.json` is the machine-owned Step 0 authority for repositories with commits on the
-report date. It records the owner, report date, ordered active repositories, and each exact commit SHA
-returned by `user:<owner> author-date:<report_date>`. Commit-message previews contain only the first
-line and are capped at 160 characters. Its content-derived `active_roster_id` makes accidental drift
-observable without making imperfect LLM coverage a publication-stopping gate. Downstream evidence
-uses these repository/SHA pairs directly; Markdown and model output never define roster membership.
+`daily_active_roster.json` is the machine-owned Step 0 authority for repositories with commits in the
+report date's configured 04:00-to-04:00 interval. It records the owner, report date, ordered active
+repositories, and each exact commit SHA retained after searching every UTC date touched by that local
+window. Repositories created inside the interval also receive a fresh direct commit query to cover
+account-search indexing delay. Commit-message previews contain only the first line and are capped at
+160 characters. Its content-derived `active_roster_id` makes accidental drift observable without
+making imperfect LLM coverage a publication-stopping gate. Downstream evidence uses these
+repository/SHA pairs directly; Markdown and model output never define roster membership.
 
 `mirror_manifest.json` records each active repository's concrete refresh outcome. An individual
 clone or fetch failure is recorded there, where it occurs; recovery state does not become a parallel

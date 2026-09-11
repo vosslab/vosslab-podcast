@@ -21,10 +21,12 @@ cd /home/vosslab/nsh/vosslab-podcast
 ./make_blog.py --date 2026-08-21
 ```
 
-`--yesterday` (also `-Y`) resolves the completed previous calendar day in the configured report
-timezone. `--date` (also `-d`) accepts canonical `YYYY-MM-DD` and an unambiguous `YYYY-DD-MM`,
-then reports the canonical date before work starts. The command restarts under the repository's
-physical Python 3.1x environment.
+Each report date owns the half-open interval from 04:00 on that date through 04:00 the following day
+in the configured timezone. Work finished after midnight but before 04:00 therefore remains part of
+the preceding report date. `--yesterday` (also `-Y`) resolves the newest fully completed interval;
+before 04:00, that is the date two calendar days earlier. `--date` (also `-d`) accepts canonical
+`YYYY-MM-DD` and an unambiguous `YYYY-DD-MM`, then reports the canonical date before work starts.
+The command runs through the repository's physical Python 3.1x environment.
 
 An occupied `--yesterday` (also `-Y`) date is automatically replaced for scheduled unattended
 operation. It validates the existing publication state, builds a complete replacement, then
@@ -42,11 +44,12 @@ replacement is verified.
 ## Pipeline and outcomes
 
 Before model work, A1 fetches the complete account roster and writes `repository_roster.json`. A2
-then searches GitHub for report-day commits within that universe and writes
-`daily_active_roster.json`. Commit-message previews use only the first line and are capped at 160
-characters; exact Git objects remain the evidence authority. Both sets are derived anew for every
-run rather than fixed in configuration or permanent expected-count fixtures.
-Both are run snapshots, not fixed configuration or permanent expected-count fixtures.
+then searches every UTC calendar date touched by the configured 04:00-to-04:00 report day, filters
+results against the exact local-time window, and writes `daily_active_roster.json`. It also queries each
+report-day-created repository directly so GitHub account-search indexing delay cannot hide a new
+project. Commit-message previews use only the first line and are capped at 160 characters; exact Git
+objects remain the evidence authority. Both sets are derived anew for every run rather than fixed in
+configuration or permanent expected-count fixtures.
 
 The current pipeline then has nine operator-visible stages:
 

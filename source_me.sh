@@ -18,13 +18,9 @@ source ~/.bashrc
 export PYTHONUNBUFFERED=1
 export PYTHONDONTWRITEBYTECODE=1
 
-# --- Optional: repo-root import path (disabled by default) -------------------
-# Uncomment ONLY if this repo needs its repo-root modules importable when
-# commands run from a subdirectory without installing the repo -- most commonly
-# a repo-root package imported package-qualified (e.g. `import mypkg.thing`),
-# or scripts under tools/ or tests/ that import repo-root modules.
-# Must come after sourcing ~/.bashrc, which clears PYTHONPATH.
-# Assumes the repo is inside a Git work tree (git rev-parse).
+# --- Repository import paths -----------------------------------------------
+# Keep the pipeline package and repo-root scripts importable from every
+# repository command. Must come after ~/.bashrc, which clears PYTHONPATH.
 REPO_ROOT="$(git rev-parse --show-toplevel)"
-export PYTHONPATH="$REPO_ROOT${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$REPO_ROOT/pipeline:$REPO_ROOT${PYTHONPATH:+:$PYTHONPATH}"
 unset REPO_ROOT

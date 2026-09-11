@@ -1,3 +1,28 @@
+## 2026-09-11
+
+### Fixes and Maintenance
+
+- Synchronized shared style guides, tests, and repository support files from the starter template.
+
+## 2026-09-10
+
+### Behavior or Interface Changes
+
+- A report date now covers 04:00 on that date through 04:00 the following day in the configured
+  timezone. Work finished after midnight but before 04:00 remains in the prior day's publication,
+  and `--yesterday` selects only the newest fully closed interval.
+
+### Fixes and Maintenance
+
+- Daily commit discovery now searches every UTC calendar date touched by the configured local report
+  day and then applies the exact local-time boundary. Wednesday-night Central commits no longer fall
+  out of the Wednesday publication merely because GitHub records their timestamps on Thursday UTC.
+- Repositories created during the report day now receive one fresh direct commit query in addition to
+  account commit search. This closes GitHub search-index lag for newly created podcast games while
+  retaining exact commit and owner-roster validation.
+- `source_me.sh` now adds both the repository root and `pipeline/` package root to `PYTHONPATH`, so
+  documented test and Python commands import `daily_blog` without an extra shell override.
+
 ## 2026-09-09
 
 ### Behavior or Interface Changes

@@ -10,7 +10,6 @@ import pathlib
 import re
 import subprocess
 import sys
-import zoneinfo
 
 
 #============================================
@@ -41,6 +40,7 @@ if str(PIPELINE_DIR) not in sys.path:
 
 # local repo modules
 import automation.publish_daily_blog  # type: ignore[import-untyped]  # noqa: E402
+import daily_blog.activity  # type: ignore[import-untyped]  # noqa: E402
 import daily_blog.config  # type: ignore[import-untyped]  # noqa: E402
 import daily_blog.recovery  # type: ignore[import-untyped]  # noqa: E402
 
@@ -123,10 +123,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 #============================================
 def yesterday_for_timezone(timezone_name: str) -> str:
-	"""Return yesterday's completed report date in the configured timezone."""
-	timezone = zoneinfo.ZoneInfo(timezone_name)
-	current = datetime.datetime.now(timezone).date()
-	return (current - datetime.timedelta(days=1)).isoformat()
+	"""Return the last 04:00-bounded report date completed in the configured timezone."""
+	current = datetime.datetime.now(datetime.timezone.utc)
+	return daily_blog.activity.last_completed_report_date(current, timezone_name)
 
 
 #============================================

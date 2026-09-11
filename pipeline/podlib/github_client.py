@@ -324,13 +324,22 @@ class GitHubClient:
 		repo_full_name: str,
 		since: datetime,
 		until: datetime,
+		use_cache: bool = True,
 	) -> list[dict]:
 		"""
-		List repository commits inside time window.
+		List repository commits inside a time window, optionally fresh.
 		"""
 		self.maybe_wait_for_rate_limit(f"list_commits {repo_full_name}")
 		since_iso = self.normalize_datetime(since).isoformat()
 		until_iso = self.normalize_datetime(until).isoformat()
+		if not use_cache:
+			payload = self.call_with_retry(
+				f"GET /repos/{repo_full_name}/commits",
+				lambda: self._list_commits_live(repo_full_name, since, until),
+			)
+			if not isinstance(payload, list):
+				raise RuntimeError("GitHub commit response must be a list.")
+			return payload
 		return self.cached_query(
 			"list_commits",
 			{
