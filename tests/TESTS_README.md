@@ -153,7 +153,7 @@ Shared helpers that complement `discover_files`:
   it but only the first invocation does the filesystem work.
 - `report_name(test_file: str) -> str` -- derive the canonical report filename from a test module
   path. Pass `__file__` and get back the matching `report_<stem>.txt` name (for example
-  `report_name(__file__)` in `test_bandit_security.py` returns `"report_bandit_security.txt"`).
+  `report_name(__file__)` in `test_ascii_compliance.py` returns `"report_ascii_compliance.txt"`).
   Every hygiene test sets `REPORT_NAME = file_utils.report_name(__file__)` so the name is always
   derived from the filename, never hardcoded.
 

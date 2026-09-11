@@ -176,13 +176,14 @@ def test_publication_service_runs_an_explicit_date_without_state_preflight(
 ) -> None:
 	"""One selected date runs without a separate occupancy decision."""
 	config = types.SimpleNamespace(daily_blog_repository="/publisher")
+	calls: list[tuple[object, str]] = []
 	monkeypatch.setattr(
 		automation.publish_daily_blog.daily_blog.orchestrator, "publication_date_lock",
 		lambda _config, _date: contextlib.nullcontext(),
 	)
 
 	def run_locked(_config: object, _date: str, **kwargs: object) -> tuple[str, dict]:
-		assert set(kwargs) == {"command_started_at"}
+		calls.append((_config, _date))
 		return "/bundle", {"bundle_sha256": "a" * 64}
 
 	monkeypatch.setattr(
@@ -190,6 +191,8 @@ def test_publication_service_runs_an_explicit_date_without_state_preflight(
 		"run_daily_publication_locked", run_locked,
 	)
 	automation.publish_daily_blog.publish_report_date(config, "2026-08-26")
+
+	assert calls == [(config, "2026-08-26")]
 
 
 #============================================

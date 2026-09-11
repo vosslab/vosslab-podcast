@@ -54,15 +54,18 @@ def test_daily_outline_renderer_rejects_unbounded_input_and_invalid_replica() ->
 
 
 #============================================
-def test_story_ranking_parser_requires_a_complete_identity_keyed_order() -> None:
-	"""A ranking is valid only when every known artifact appears once with bounded scores."""
+def test_story_ranking_parser_salvages_decorated_complete_identity_order() -> None:
+	"""Harmless wrappers and metadata do not discard a complete allowlisted ranking."""
 	identifiers = ("a" * 64, "b" * 64)
 	value = daily_blog.daily_outline_prompts.parse_story_ranking(
-		'{"artifact_ids":["' + "b" * 64 + '","' + "a" * 64 + '"],"scores":{"' + "a" * 64 + '":100,"' + "b" * 64 + '":0},"rationale":"A useful narrative anchor."}',
+		'Reviewer note:\n```json\n{"artifact_ids":["' + "b" * 64 + '","' + "a" * 64
+		+ '"],"scores":{"' + "a" * 64 + '":100,"' + "b" * 64
+		+ '":0},"rationale":"","extra":"ignored"}\n```',
 		identifiers,
 	)
 	assert value["artifact_ids"] == ("b" * 64, "a" * 64)
 	assert value["scores"]["a" * 64] == 100
+	assert value["rationale"] == "No rationale supplied."
 	for invalid in (
 		'{"artifact_ids":["artifact-aaaaaaaaaaaaaaaaaaaaaaaa"],"scores":{"artifact-aaaaaaaaaaaaaaaaaaaaaaaa":1},"rationale":"x"}',
 		'{"artifact_ids":["artifact-aaaaaaaaaaaaaaaaaaaaaaaa","artifact-aaaaaaaaaaaaaaaaaaaaaaaa"],"scores":{"artifact-aaaaaaaaaaaaaaaaaaaaaaaa":1,"artifact-bbbbbbbbbbbbbbbbbbbbbbbb":2},"rationale":"x"}',
@@ -90,38 +93,37 @@ def test_story_ranking_parser_accepts_a_rationale_inside_the_response_envelope()
 
 
 #============================================
-def test_daily_outline_verdict_parser_is_position_neutral_and_strict() -> None:
-	"""Review labels stay anonymous until a workflow maps them to artifact identities."""
+def test_daily_outline_verdict_parser_salvages_an_allowlisted_winner() -> None:
+	"""Review labels stay anonymous while optional explanation fields remain recoverable."""
 	value = daily_blog.daily_outline_prompts.parse_daily_outline_verdict(
-		'{"winner":"B","reason":"More specific evidence.","evidence_quality":"high","confidence":1}',
+		'Choice follows:\n```json\n{"winner":"B","extra":"ignored"}\n```',
 	)
 	assert value == {
-		"winner": "B", "reason": "More specific evidence.", "evidence_quality": "high", "confidence": 1.0,
+		"winner": "B", "reason": "No reason supplied.",
+		"evidence_quality": "low", "confidence": 0.0,
 	}
 	for invalid in (
 		'{"winner":"artifact-aaaaaaaaaaaaaaaaaaaaaaaa","reason":"x","evidence_quality":"high","confidence":1}',
 		'{"winner":"A","reason":"x","evidence_quality":"high","confidence":true}',
-		'{"winner":"A","reason":"","evidence_quality":"high","confidence":1}',
+		'{"winner":"A","evidence_quality":"unknown"}',
 	):
 		with pytest.raises(daily_blog.daily_outline_prompts.DailyOutlineVerdictParseError):
 			daily_blog.daily_outline_prompts.parse_daily_outline_verdict(invalid)
 
 
 #============================================
-def test_story_ranking_review_verdict_parser_is_exact_and_bounded() -> None:
-	"""Ranking promotion consumes only one strict, machine-readable verdict object."""
+def test_story_ranking_review_verdict_parser_salvages_control_fields_and_stays_bounded() -> None:
+	"""Ranking promotion salvages its decision while rejecting ambiguous control fields."""
 	value = daily_blog.daily_outline_prompts.parse_story_ranking_review_verdict(
-		'{"decision":"ACCEPT","score":100,"reason":"The evidence supports this emphasis."}',
+		'```json\n{"decision":"ACCEPT","score":100,"extra":"ignored"}\n```',
 	)
 	assert value == {
-		"decision": "ACCEPT", "score": 100, "reason": "The evidence supports this emphasis.",
+		"decision": "ACCEPT", "score": 100, "reason": "No reason supplied.",
 	}
 	for invalid in (
 		'{"decision":"ACCEPT","score":true,"reason":"x"}',
 		'{"decision":"ACCEPT","score":101,"reason":"x"}',
 		'{"decision":"MAYBE","score":1,"reason":"x"}',
-		'{"decision":"ACCEPT","score":1,"reason":""}',
-		'{"decision":"ACCEPT","score":1,"reason":"x","extra":true}',
 		'{"decision":"REJECT","decision":"ACCEPT","score":1,"reason":"x"}',
 		'{"decision":"ACCEPT","score":1,"score":100,"reason":"x"}',
 		'{"decision":"ACCEPT","score":1,"reason":"x","reason":"y"}',

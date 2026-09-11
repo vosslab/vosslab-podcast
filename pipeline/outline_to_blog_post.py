@@ -433,70 +433,6 @@ def blog_quality_issue(markdown_text: str) -> str:
 
 
 #============================================
-def blog_word_band_issue(markdown_text: str, target_words: int) -> str:
-	"""
-	Return issue string when output falls outside hard acceptance band.
-	"""
-	if target_words < 1:
-		return "invalid target"
-	word_count = pipeline_text_utils.count_words(markdown_text)
-	min_words = max(1, target_words // 2)
-	max_words = target_words * 2
-	if word_count < min_words:
-		return f"word count below lower bound ({word_count} < {min_words})"
-	if word_count > max_words:
-		return f"word count above upper bound ({word_count} > {max_words})"
-	return ""
-
-
-#============================================
-def enforce_blog_word_band(
-	client: object,
-	markdown_text: str,
-	source_prompt: str,
-	word_limit: int,
-	max_tokens: int,
-	logger: collections.abc.Callable[[str], None] | None = None,
-	purpose: str = "blog word-band repair",
-) -> str:
-	"""
-	Enforce hard blog word-band with one corrective regeneration pass.
-	"""
-	issue = blog_word_band_issue(markdown_text, word_limit)
-	if not issue:
-		return markdown_text
-	current_words = pipeline_text_utils.count_words(markdown_text)
-	min_words = max(1, word_limit // 2)
-	max_words = word_limit * 2
-	if logger:
-		logger(f"Word-band check failed ({issue}); regenerating once.")
-	template = prompt_loader.load_prompt("blog_word_band_retry.txt")
-	retry_prompt = prompt_loader.render_prompt(
-		template,
-		{
-			"current_words": str(current_words),
-			"min_words": str(min_words),
-			"max_words": str(max_words),
-			"word_limit": str(word_limit),
-			"source_prompt": source_prompt,
-		},
-	)
-	retry_markdown = client.generate(
-		prompt=retry_prompt,
-		purpose=purpose,
-		max_tokens=max_tokens,
-	).strip()
-	retry_markdown = normalize_markdown_blog(retry_markdown)
-	retry_issue = blog_quality_issue(retry_markdown)
-	if retry_issue:
-		raise RuntimeError(f"blog generation unusable after word-band retry: {retry_issue}")
-	band_issue = blog_word_band_issue(retry_markdown, word_limit)
-	if band_issue:
-		raise RuntimeError(f"blog generation rejected by hard word band: {band_issue}")
-	return retry_markdown
-
-
-#============================================
 def _referee_blog(
 	client: object,
 	draft_a: str,
@@ -731,28 +667,16 @@ def generate_blog_markdown_with_llm(
 			).strip()
 			fallback_retry = normalize_markdown_blog(fallback_retry)
 			fallback_retry = outline_llm.strip_xml_wrapper(fallback_retry)
-			if fallback_retry:
+			retry_issue = blog_quality_issue(fallback_retry)
+			if not retry_issue:
 				if logger:
 					retry_words = pipeline_text_utils.count_words(fallback_retry)
 					logger(f"Fallback retry produced {retry_words} words.")
-				return enforce_blog_word_band(
-					client,
-					fallback_retry,
-					fallback_prompt,
-					word_limit,
-					max_tokens,
-					logger=logger,
-					purpose="daily markdown blog fallback word-band retry",
-				)
-		return enforce_blog_word_band(
-			client,
-			fallback,
-			fallback_prompt,
-			word_limit,
-			max_tokens,
-			logger=logger,
-			purpose="daily markdown blog fallback word-band retry",
-		)
+				return fallback_retry
+			raise RuntimeError(
+				f"blog generation unusable after retry: {retry_issue}"
+			)
+		return fallback
 
 	candidate_drafts.sort(key=lambda item: item.get("score", 0), reverse=True)
 	best_candidate = candidate_drafts[0]
@@ -794,15 +718,9 @@ def generate_blog_markdown_with_llm(
 		).strip()
 		final_markdown = normalize_markdown_blog(final_markdown)
 		final_markdown = outline_llm.strip_xml_wrapper(final_markdown)
-	final_markdown = enforce_blog_word_band(
-		client,
-		final_markdown,
-		final_prompt,
-		word_limit,
-		max_tokens,
-		logger=logger,
-		purpose="daily markdown blog final word-band retry",
-	)
+		final_issue = blog_quality_issue(final_markdown)
+	if final_issue:
+		raise RuntimeError(f"blog generation unusable after retry: {final_issue}")
 	if logger:
 		final_words = pipeline_text_utils.count_words(final_markdown)
 		logger(f"Final assembly output ready ({final_words} words; target={word_limit}).")

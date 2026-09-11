@@ -212,7 +212,8 @@ full pytest suite only once after the coordinated migration.
 | `tests/e2e/e2e_daily_publication_schedule.py`; `tests/e2e/e2e_publication_crash_recovery.py` | Legacy retired/unavailable. **Delete.** The former lacks a local fixture input; the latter expects removed `EXPECTED_ROUTE`. Do not recreate compatibility or a human handoff to revive either. |
 | `tests/e2e/e2e_daily_publication.py` | Fixed, offline durable controlled public publication E2E. **Retain.** |
 | `tests/e2e/e2e_daily_blog_contract.py` | Outside the temporary editorial removal set at M14. **Deleted in M15.** Its later absence is recorded here rather than treated as a reason to recreate it. |
-| `tests/e2e/e2e_daily_blog_evidence_git.py`; `tests/e2e/e2e_daily_blog_new_repository.py`; `tests/e2e/e2e_daily_blog_mirror_refresh.py` | Outside the temporary editorial removal set. **Retain pending separate scope decision; do not delete by implication.** |
+| `tests/e2e/e2e_daily_blog_evidence_git.py`; `tests/e2e/e2e_daily_blog_mirror_refresh.py` | Outside the temporary editorial removal set. **Retain.** Their real-Git boundaries remain distinct from fast pytest. |
+| `tests/e2e/e2e_daily_blog_new_repository.py` | **Deleted after the 2026-09-11 test audit.** It depended on a removed private clone seam; repository-discovery, mirror-origin, and exact-Git tests retain its durable behavior without a Git-command shim. |
 
 Permanent tests remain offline, deterministic, behavior-focused, self-contained
 pytest coverage. One-time evidence is the listed direct E2E and automation

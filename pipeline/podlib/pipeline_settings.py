@@ -198,9 +198,6 @@ def get_enabled_llm_transport(settings: dict) -> str:
 	if len(enabled) == 1:
 		return enabled[0]
 
-	legacy_transport = get_setting_str(settings, ["llm", "transport"], "").strip()
-	if legacy_transport:
-		return legacy_transport
 	raise RuntimeError(
 		"No enabled LLM provider found in settings.yaml. "
 		+ "Set llm.providers.<name>.enabled to true."

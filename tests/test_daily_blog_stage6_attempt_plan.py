@@ -11,9 +11,9 @@ import daily_blog.stage6_attempt_plan
 
 
 #============================================
-def make_policy(fresh_batch_count: int = 1) -> daily_blog.stage6_attempt_plan.Stage6AttemptPolicy:
+def make_policy() -> daily_blog.stage6_attempt_plan.Stage6AttemptPolicy:
 	"""Build a small valid policy without coupling tests to live tuning."""
-	return daily_blog.stage6_attempt_plan.Stage6AttemptPolicy(2, 2, 3, 1, fresh_batch_count)
+	return daily_blog.stage6_attempt_plan.Stage6AttemptPolicy(2, 2, 3, 1, 1)
 
 
 #============================================
@@ -44,26 +44,6 @@ def candidate_set(
 
 
 #============================================
-def test_batch_identity_is_fresh_while_transport_identity_is_stable() -> None:
-	"""Fresh samples differ by batch; same slot has no retry-ordinal identity."""
-	plan = daily_blog.stage6_attempt_plan.build_stage6_attempt_plan(make_policy(2))
-	first = next(item for item in plan.attempts if item.rung == "primary" and item.batch_index == 0)
-	second = next(item for item in plan.attempts if item.rung == "primary" and item.batch_index == 1 and item.role == first.role)
-	assert first.semantic_identity != second.semantic_identity
-	assert first.semantic_input_identity != second.semantic_input_identity
-
-
-#============================================
-def test_plan_review_slots_scale_with_reviewers_not_candidate_count() -> None:
-	"""Every rung reserves exactly one review slot per independent reviewer."""
-	plan = daily_blog.stage6_attempt_plan.build_stage6_attempt_plan(make_policy())
-	for rung in daily_blog.stage6_attempt_plan.RUNG_ORDER:
-		reviews = tuple(item for item in plan.attempts_for(rung, 0) if item.work_kind == "review")
-		assert len(reviews) == 3
-		assert {item.replica_index for item in reviews} == {1, 2, 3}
-
-
-#============================================
 def test_materialization_rejects_generation_outside_its_terminal_boundary() -> None:
 	"""Generation materialization stays within its named terminal boundary."""
 	plan = daily_blog.stage6_attempt_plan.build_stage6_attempt_plan(make_policy())
@@ -83,17 +63,6 @@ def test_candidate_set_binding_requires_canonical_distinct_digests() -> None:
 		daily_blog.stage6_attempt_plan.Stage6CandidateSetBinding(
 			"primary", 0, ("unsafe", "2" * 64),
 		)
-
-
-#============================================
-def test_materialization_derives_one_slot_per_reviewer_from_complete_set() -> None:
-	"""One set witness derives the bounded reviewer wave, never candidate pairs."""
-	plan = daily_blog.stage6_attempt_plan.build_stage6_attempt_plan(make_policy())
-	materialization = plan.materialize(
-		"primary", 0, generation_ids(plan, "primary", 0), (candidate_set("primary", 0),),
-	)
-	reviews = tuple(item for item in materialization.attempts if item.work_kind == "review")
-	assert len(reviews) == 3
 
 
 #============================================

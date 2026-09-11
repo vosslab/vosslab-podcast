@@ -172,10 +172,11 @@ path as authoritative source or runtime proof.
 tests/
   test_daily_blog_*.py                    offline behavior and contract coverage
   e2e/
+    e2e_bandit_security.py                explicit repository-wide security check
     e2e_daily_publication.py              controlled producer-to-publisher publication behavior
     e2e_daily_blog_evidence_git.py        Git evidence infrastructure boundary
     e2e_daily_blog_mirror_refresh.py      mirror-refresh infrastructure boundary
-    e2e_daily_blog_new_repository.py      new-repository evidence boundary
+    e2e_indentation.py                    explicit repository-wide indentation check
     e2e_make_blog.py                      public command boundary
     run_all.sh                            aggregate direct-E2E runner
 ```

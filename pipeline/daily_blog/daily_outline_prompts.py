@@ -1,4 +1,4 @@
-"""Versioned prompt resources and strict structured results for daily outlines."""
+"""Versioned prompt resources and bounded structured results for daily outlines."""
 
 # Standard Library
 import json
@@ -34,7 +34,7 @@ _RANKING_PARSE_CATEGORIES = frozenset({
 
 
 class DailyOutlineRankingParseError(RuntimeError):
-	"""A daily-story ranking misses its exact structured contract."""
+	"""A daily-story ranking misses its bounded structured contract."""
 
 	def __init__(self, category: str) -> None:
 		if category not in _RANKING_PARSE_CATEGORIES:
@@ -44,7 +44,7 @@ class DailyOutlineRankingParseError(RuntimeError):
 
 
 class DailyOutlineVerdictParseError(RuntimeError):
-	"""A daily-outline verdict misses its exact structured contract."""
+	"""A daily-outline verdict misses its bounded structured contract."""
 
 
 class DailyOutlinePromptOverflow(RuntimeError):
@@ -176,16 +176,39 @@ def _expected_artifact_ids(value: object) -> tuple[str, ...]:
 
 
 #============================================
+def decode_response_object(response: str) -> dict[str, object]:
+	"""Return the first JSON object from a bounded model response.
+
+	Explanatory prose and Markdown fences are harmless transport noise. Duplicate
+	members remain invalid because they make machine-owned control fields
+	ambiguous.
+	"""
+	if type(response) is not str:
+		raise ValueError("Model response is not text.")
+	decoder = json.JSONDecoder(object_pairs_hook=_reject_duplicate_json_members)
+	for index, character in enumerate(response):
+		if character != "{":
+			continue
+		try:
+			value, _end = decoder.raw_decode(response[index:])
+		except (json.JSONDecodeError, ValueError):
+			continue
+		if type(value) is dict:
+			return value
+	raise ValueError("Model response contains no JSON object.")
+
+
+#============================================
 def parse_story_ranking(response: str, expected_artifact_ids: tuple[str, ...]) -> dict[str, object]:
-	"""Parse a complete identity-keyed ranking without retaining call position."""
+	"""Parse an identity-keyed ranking while ignoring harmless response decoration."""
 	identifiers = _expected_artifact_ids(expected_artifact_ids)
 	if type(response) is not str or len(response) > MAX_RESPONSE_CHARS:
 		raise DailyOutlineRankingParseError("response_limit")
 	try:
-		value = json.loads(response.strip())
-	except json.JSONDecodeError as error:
+		value = decode_response_object(response)
+	except ValueError as error:
 		raise DailyOutlineRankingParseError("invalid_json") from error
-	if type(value) is not dict or set(value) != {"artifact_ids", "scores", "rationale"}:
+	if not {"artifact_ids", "scores"}.issubset(value):
 		raise DailyOutlineRankingParseError("invalid_fields")
 	if type(value["artifact_ids"]) is not list or any(type(item) is not str for item in value["artifact_ids"]):
 		raise DailyOutlineRankingParseError("invalid_order")
@@ -195,11 +218,13 @@ def parse_story_ranking(response: str, expected_artifact_ids: tuple[str, ...]) -
 		raise DailyOutlineRankingParseError("invalid_scores")
 	if any(type(score) is not int or isinstance(score, bool) or not 0 <= score <= 100 for score in value["scores"].values()):
 		raise DailyOutlineRankingParseError("invalid_scores")
-	if type(value["rationale"]) is not str or not value["rationale"].strip() or len(value["rationale"].strip()) > MAX_RATIONALE_CHARS:
+	rationale = value.get("rationale", "")
+	if type(rationale) is not str or len(rationale.strip()) > MAX_RATIONALE_CHARS:
 		raise DailyOutlineRankingParseError("invalid_rationale")
+	rationale = rationale.strip() or "No rationale supplied."
 	return {
 		"artifact_ids": tuple(value["artifact_ids"]), "scores": dict(value["scores"]),
-		"rationale": value["rationale"].strip(),
+		"rationale": rationale,
 	}
 
 
@@ -216,48 +241,56 @@ def _reject_duplicate_json_members(pairs: list[tuple[str, object]]) -> dict[str,
 
 #============================================
 def parse_story_ranking_review_verdict(response: str) -> dict[str, object]:
-	"""Parse one exact candidate-ranking eligibility verdict."""
+	"""Parse one bounded candidate-ranking eligibility verdict."""
 	if type(response) is not str or len(response) > MAX_RESPONSE_CHARS:
 		raise DailyOutlineVerdictParseError("Daily-story ranking review exceeds its response budget.")
 	try:
-		value = json.loads(response.strip(), object_pairs_hook=_reject_duplicate_json_members)
-	except (json.JSONDecodeError, ValueError) as error:
+		value = decode_response_object(response)
+	except ValueError as error:
 		raise DailyOutlineVerdictParseError("Daily-story ranking review is not valid JSON.") from error
-	if type(value) is not dict or set(value) != {"decision", "score", "reason"}:
+	if "decision" not in value:
 		raise DailyOutlineVerdictParseError("Daily-story ranking review fields are invalid.")
 	if type(value["decision"]) is not str or value["decision"] not in {"ACCEPT", "REJECT"}:
 		raise DailyOutlineVerdictParseError("Daily-story ranking review decision is invalid.")
-	if type(value["score"]) is not int or isinstance(value["score"], bool) or not 0 <= value["score"] <= 100:
+	score = value.get("score", 0)
+	if type(score) is not int or isinstance(score, bool) or not 0 <= score <= 100:
 		raise DailyOutlineVerdictParseError("Daily-story ranking review score is invalid.")
-	if type(value["reason"]) is not str or not value["reason"].strip() or len(value["reason"].strip()) > MAX_VERDICT_REASON_CHARS:
+	reason = value.get("reason", "")
+	if type(reason) is not str or len(reason.strip()) > MAX_VERDICT_REASON_CHARS:
 		raise DailyOutlineVerdictParseError("Daily-story ranking review reason is invalid.")
-	return {"decision": value["decision"], "score": value["score"], "reason": value["reason"].strip()}
+	return {
+		"decision": value["decision"], "score": score,
+		"reason": reason.strip() or "No reason supplied.",
+	}
 
 
 #============================================
 def parse_daily_outline_verdict(
 	response: str, allowed_labels: frozenset[str] = frozenset({"A", "B"}),
 ) -> dict[str, object]:
-	"""Parse one exact anonymous outline verdict before identity mapping."""
+	"""Parse one anonymous outline verdict before identity mapping."""
 	if type(response) is not str or len(response) > MAX_RESPONSE_CHARS:
 		raise DailyOutlineVerdictParseError("Daily-outline verdict exceeds its response budget.")
 	if type(allowed_labels) is not frozenset or allowed_labels != frozenset({"A", "B"}):
 		raise RuntimeError("Daily-outline verdict labels are invalid.")
 	try:
-		value = json.loads(response.strip())
-	except json.JSONDecodeError as error:
+		value = decode_response_object(response)
+	except ValueError as error:
 		raise DailyOutlineVerdictParseError("Daily-outline verdict is not valid JSON.") from error
-	if type(value) is not dict or set(value) != {"winner", "reason", "evidence_quality", "confidence"}:
+	if "winner" not in value:
 		raise DailyOutlineVerdictParseError("Daily-outline verdict fields are invalid.")
 	if type(value["winner"]) is not str or value["winner"] not in allowed_labels | {"NONE"}:
 		raise DailyOutlineVerdictParseError("Daily-outline verdict winner is invalid.")
-	if type(value["reason"]) is not str or not value["reason"].strip() or len(value["reason"].strip()) > MAX_VERDICT_REASON_CHARS:
+	reason = value.get("reason", "")
+	if type(reason) is not str or len(reason.strip()) > MAX_VERDICT_REASON_CHARS:
 		raise DailyOutlineVerdictParseError("Daily-outline verdict reason is invalid.")
-	if type(value["evidence_quality"]) is not str or value["evidence_quality"] not in {"high", "medium", "low"}:
+	evidence_quality = value.get("evidence_quality", "low")
+	if type(evidence_quality) is not str or evidence_quality not in {"high", "medium", "low"}:
 		raise DailyOutlineVerdictParseError("Daily-outline verdict evidence quality is invalid.")
-	if type(value["confidence"]) not in {int, float} or isinstance(value["confidence"], bool) or not 0 <= value["confidence"] <= 1:
+	confidence = value.get("confidence", 0.0)
+	if type(confidence) not in {int, float} or isinstance(confidence, bool) or not 0 <= confidence <= 1:
 		raise DailyOutlineVerdictParseError("Daily-outline verdict confidence is invalid.")
 	return {
-		"winner": value["winner"], "reason": value["reason"].strip(),
-		"evidence_quality": value["evidence_quality"], "confidence": float(value["confidence"]),
+		"winner": value["winner"], "reason": reason.strip() or "No reason supplied.",
+		"evidence_quality": evidence_quality, "confidence": float(confidence),
 	}

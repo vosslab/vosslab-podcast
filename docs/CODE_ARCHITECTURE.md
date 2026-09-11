@@ -200,14 +200,13 @@ no runtime reader.
 Permanent unit coverage is offline, deterministic, and behavior-focused under
 [`tests/`](../tests/). The controlled publication E2E is
 [`tests/e2e/e2e_daily_publication.py`](../tests/e2e/e2e_daily_publication.py); it uses disposable
-local roots and no model or network route. It covers initial publication, automatic same-date
-replacement, and preservation after an injected page-verification failure.
+local roots and no model or network route. It covers initial publication, explicitly authorized
+same-date replacement, and preservation after an injected page-verification failure.
 
 The other retained direct E2Es are intentionally separate infrastructure proofs:
 
 - [`tests/e2e/e2e_daily_blog_evidence_git.py`](../tests/e2e/e2e_daily_blog_evidence_git.py)
 - [`tests/e2e/e2e_daily_blog_mirror_refresh.py`](../tests/e2e/e2e_daily_blog_mirror_refresh.py)
-- [`tests/e2e/e2e_daily_blog_new_repository.py`](../tests/e2e/e2e_daily_blog_new_repository.py)
 - [`tests/e2e/e2e_make_blog.py`](../tests/e2e/e2e_make_blog.py)
 
 [`tests/e2e/run_all.sh`](../tests/e2e/run_all.sh) runs the retained direct E2E programs. Repository

@@ -1,7 +1,6 @@
 """Focused offline tests for Stage 6 whole-post editorial recovery."""
 
 # Standard Library
-import dataclasses
 import pathlib
 
 # local repo modules

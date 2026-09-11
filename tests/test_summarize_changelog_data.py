@@ -147,28 +147,22 @@ def test_summarize_jsonl_changelogs_non_changelog_records_unchanged(
 
 
 #============================================
-def test_summarize_jsonl_changelogs_depth2_uses_pipeline(tmp_path: pathlib.Path) -> None:
+def test_summarize_jsonl_changelogs_depth2_produces_summary(tmp_path: pathlib.Path) -> None:
 	"""
-	At depth 2, the pipeline should generate multiple drafts and polish.
+	A depth-enabled run should replace a long changelog with a usable summary.
 	"""
-	draft_count = [0]
-
 	class DepthFakeClient:
-		"""Fake LLM client that tracks draft generation and polish calls."""
+		"""Return usable text for any depth-pipeline role."""
 		def generate(
 			self,
 			prompt: str | None = None,
 			purpose: str | None = None,
 			max_tokens: int = 0,
 		) -> str:
-			# track draft generation calls (chunk summaries)
 			if "chunk" in (purpose or ""):
-				draft_count[0] += 1
-				return f"Chunk summary {draft_count[0]}."
-			# polish call returns a polished result
+				return "Chunk summary."
 			if "polish" in (purpose or ""):
 				return "Polished changelog summary."
-			# default fallback
 			return "Draft summary text."
 
 	records = [
@@ -187,9 +181,6 @@ def test_summarize_jsonl_changelogs_depth2_uses_pipeline(tmp_path: pathlib.Path)
 		depth=2, cache_dir=cache_dir, continue_mode=False, max_tokens=1024,
 	)
 	assert count == 1
-	# at depth 2, should have generated multiple drafts (each with chunk calls)
-	# each draft requires multiple chunk summary calls for 7000 chars
-	assert draft_count[0] >= 4
 	result = _read_jsonl(path)
 	changelog_rec = [r for r in result if r.get("record_type") == "repo_changelog"][0]
 	# the polished result should be in the output

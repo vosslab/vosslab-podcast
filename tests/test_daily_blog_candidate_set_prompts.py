@@ -37,10 +37,13 @@ def test_renderer_labels_the_complete_set_once_and_parser_resolves_identity() ->
 		"Prefer the clearest grounded candidate.", '{"day":"fixture"}', peers,
 	)
 
-	assert tuple(labels) == ("C01", "C02", "C03")
+	assert len(labels) == len(peers) and len(set(labels)) == len(labels)
+	assert set(labels.values()) == {peer.artifact_id for peer in peers}
 	assert all(prompt.count(peer.content) == 1 for peer in peers)
+	selected_label = next(label for label, artifact_id in labels.items()
+		if artifact_id == peers[1].artifact_id)
 	response = (
-		'{"winner":"C02","reason":"clearest","evidence_quality":"high",'
+		'{"winner":"' + selected_label + '","reason":"clearest","evidence_quality":"high",'
 		'"confidence":0.9}'
 	)
 	assert daily_blog.candidate_set_prompts.parse_candidate_set_verdict(

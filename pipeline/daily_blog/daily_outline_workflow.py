@@ -466,18 +466,18 @@ def _request(
 def _parse_model_ranking(
 	response: str, aliases: StoryRankingAliasMap,
 ) -> dict[str, object]:
-	"""Parse exact model aliases, then restore canonical hashes before durability."""
+	"""Parse allowlisted model aliases, then restore canonical hashes before durability."""
 	if type(response) is not str or len(response) > daily_blog.daily_outline_prompts.MAX_RESPONSE_CHARS:
 		raise daily_blog.daily_outline_prompts.DailyOutlineRankingParseError(
 			"response_limit"
 		)
 	try:
-		value = json.loads(response.strip(), object_pairs_hook=_strict_json_object)
-	except (json.JSONDecodeError, ValueError) as error:
+		value = daily_blog.daily_outline_prompts.decode_response_object(response)
+	except ValueError as error:
 		raise daily_blog.daily_outline_prompts.DailyOutlineRankingParseError(
 			"invalid_json"
 		) from error
-	if type(value) is not dict or set(value) != {"artifact_ids", "scores", "rationale"}:
+	if not {"artifact_ids", "scores"}.issubset(value):
 		raise daily_blog.daily_outline_prompts.DailyOutlineRankingParseError(
 			"invalid_fields"
 		)
@@ -499,21 +499,11 @@ def _parse_model_ranking(
 			aliases.content_hash_for(alias): score
 			for alias, score in value["scores"].items()
 		},
-		"rationale": value["rationale"],
+		"rationale": value.get("rationale", ""),
 	}, sort_keys=True, separators=(",", ":"))
 	return daily_blog.daily_outline_prompts.parse_story_ranking(
 		canonical_response, aliases.content_hashes,
 	)
-
-
-def _strict_json_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
-	"""Reject duplicate JSON members before a ranking identity is interpreted."""
-	value: dict[str, object] = {}
-	for key, item in pairs:
-		if key in value:
-			raise ValueError("Daily-story ranking contains duplicate JSON members.")
-		value[key] = item
-	return value
 
 
 def _candidate(request: daily_blog.agents.RouteRequest, result: daily_blog.agents.AgentResult, ranking: dict[str, object]) -> RankingCandidate:

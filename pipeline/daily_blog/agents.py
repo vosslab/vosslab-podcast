@@ -109,8 +109,6 @@ class RouteRequest:
 			"contract_version": self.contract_version,
 			"cache_input_hash": self.cache_input_hash,
 			"working_directory": self.working_directory,
-			"retry_attempts": self.retry_attempts,
-			"maximum_parallel_calls": self.maximum_parallel_calls,
 			"stage6_cache_identity": (
 				None if self.stage6_cache_identity is None
 				else self.stage6_cache_identity.identity_dict()

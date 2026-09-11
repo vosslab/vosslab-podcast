@@ -153,35 +153,39 @@ def test_write_daily_cache_files(tmp_path: pathlib.Path) -> None:
 
 
 #============================================
-def test_repo_list_cache_round_trip(
+def test_repo_list_cache_honors_caller_freshness_window(
 	tmp_path: pathlib.Path,
 	monkeypatch: pytest.MonkeyPatch,
 ) -> None:
 	"""
-	Repo list cache should save and load within 24-hour TTL.
+	Repo list cache should load while it remains inside a caller-selected TTL.
 	"""
 	monkeypatch.chdir(tmp_path)
 	now = fetch_github_support.parse_iso("2026-02-22T12:00:00+00:00")
 	repos = [{"full_name": "vosslab/example", "name": "example"}]
 	cache_path = fetch_github_support.save_repo_list_cache("vosslab", now, repos)
 	assert os.path.isfile(cache_path)
-	loaded = fetch_github_support.load_repo_list_cache("vosslab", now + timedelta(hours=1))
+	loaded = fetch_github_support.load_repo_list_cache(
+		"vosslab", now + timedelta(minutes=30), max_age_seconds=60 * 60,
+	)
 	assert loaded == repos
 
 
 #============================================
-def test_repo_list_cache_expires_after_24_hours(
+def test_repo_list_cache_expires_after_caller_freshness_window(
 	tmp_path: pathlib.Path,
 	monkeypatch: pytest.MonkeyPatch,
 ) -> None:
 	"""
-	Repo list cache should expire when older than 24 hours.
+	Repo list cache should expire when it exceeds a caller-selected TTL.
 	"""
 	monkeypatch.chdir(tmp_path)
 	now = fetch_github_support.parse_iso("2026-02-22T12:00:00+00:00")
 	repos = [{"full_name": "vosslab/example2", "name": "example2"}]
 	fetch_github_support.save_repo_list_cache("vosslab", now, repos)
-	expired = fetch_github_support.load_repo_list_cache("vosslab", now + timedelta(hours=25))
+	expired = fetch_github_support.load_repo_list_cache(
+		"vosslab", now + timedelta(hours=2), max_age_seconds=60 * 60,
+	)
 	assert expired == []
 
 

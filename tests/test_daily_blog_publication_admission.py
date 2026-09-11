@@ -641,14 +641,25 @@ def test_sealed_input_keeps_full_roster_while_its_evidence_surface_is_survivor_o
 		(first.items[0].evidence_id,), first.report_date, str(tmp_path / "post.md"),
 	)
 	value = daily_blog.publication_finalization.SealedPublicationInput(
-		first.report_date, "run-1", str(tmp_path), "owner", str(tmp_path), _identity(), False,
-		roster, surface,
-		daily_blog.publication_admission.survivor_assets(surface, {"assets/first.png": b"first"}), post,
-		daily_blog.activity.build_daily_active_roster("vosslab", first.report_date, roster.roster_id, [{
+		report_date=first.report_date,
+		run_id="run-1",
+		output_root=str(tmp_path),
+		output_owner="owner",
+		publisher_repository=str(tmp_path),
+		generator_identity=_identity(),
+		roster=roster,
+		publication_surface=surface,
+		assets=daily_blog.publication_admission.survivor_assets(
+			surface, {"assets/first.png": b"first"},
+		),
+		selected_post=post,
+		active_roster=daily_blog.activity.build_daily_active_roster(
+			"vosslab", first.report_date, roster.roster_id, [{
 			"repository": "vosslab/first", "sha": "a" * 40,
 			"author_timestamp": first.report_date + "T12:00:00Z",
 			"author_name": "Fixture", "message": "Fixture work",
-		}]),
+			}],
+		),
 	)
 
 	assert [item.repository for item in value.roster.repositories] == ["vosslab/failed", "vosslab/first"]

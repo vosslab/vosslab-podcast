@@ -215,12 +215,12 @@ def test_cache_request_identity_mismatch_stops_before_route_work() -> None:
 		{"retry_attempts": 0, "maximum_parallel_calls": 2},
 	),
 ])
-def test_request_identity_changes_when_execution_policy_changes(
+def test_request_identity_ignores_execution_policy_changes(
 	first: dict[str, int],
 	second: dict[str, int],
 ) -> None:
-	"""Distinct execution policies cannot reuse one hash-bound route result."""
-	assert request(**first).identity_sha256 != request(**second).identity_sha256
+	"""Retry and concurrency tuning do not invalidate reusable model output."""
+	assert request(**first).identity_sha256 == request(**second).identity_sha256
 
 
 def agent_result_values() -> dict[str, object]:

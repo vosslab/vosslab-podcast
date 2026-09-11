@@ -683,10 +683,10 @@ def _recovery_summaries(
 
 
 #============================================
-def test_coordinator_persists_detailed_recovery_rungs_and_only_promotes_selected_path(
+def test_coordinator_promotes_only_the_selected_recovery_artifact(
 		tmp_path: pathlib.Path,
 ) -> None:
-	"""Failed and selected recovery rungs keep independent namespaced facts and transitions."""
+	"""A failed attempt cannot establish the incumbent selected by a later attempt."""
 	packet = _packet()
 	candidate = _post(packet, tmp_path, "Lower rung recovery")
 
@@ -714,44 +714,26 @@ def test_coordinator_persists_detailed_recovery_rungs_and_only_promotes_selected
 		),
 	)), stage_key="stage6/complete_post/recovery")
 	result = coordinator.run(value)
-	transitions = {
-		step: transition
-		for step, transition in map(daily_blog.run_contracts.parse_incumbent_transition,
-			coordinator.record.editorial_transitions)
-	}
-	path_steps = {
-		path: [
-			item for item in coordinator.record.editorial_steps
-			if f"/recovery/complete_post/{path}/" in f"/{item['step']}"
-		]
-		for path in ("writer_complete_post", "daily_outline_expansion")
-	}
-
-	assert all(
-		steps and all(
-			isinstance(daily_blog.replication.StepReliability.from_dict(step),
-				daily_blog.replication.StepReliability,
-			)
-			for step in steps
+	transitions = [
+		transition for _step, transition in map(
+			daily_blog.run_contracts.parse_incumbent_transition,
+			coordinator.record.editorial_transitions,
 		)
-		for steps in path_steps.values()
-	)
-	assert result.artifact is candidate and any(
-		isinstance(transition, daily_blog.run_contracts.EstablishIncumbent)
-		and "/daily_outline_expansion/" in step
-		for step, transition in transitions.items()
-	) and not any(
-		isinstance(transition, daily_blog.run_contracts.EstablishIncumbent)
-		and "/writer_complete_post/" in step
-		for step, transition in transitions.items()
-	)
+	]
+	established = [
+		transition for transition in transitions
+		if isinstance(transition, daily_blog.run_contracts.EstablishIncumbent)
+	]
+
+	assert result.artifact is candidate
+	assert established == [daily_blog.run_contracts.EstablishIncumbent(candidate.artifact_id)]
 
 
 #============================================
-def test_terminal_recovery_digest_retains_detailed_failed_rung_facts(
+def test_terminal_recovery_digest_retains_actionable_failure_facts(
 		tmp_path: pathlib.Path,
 ) -> None:
-	"""Terminal diagnostics retain categorical facts from every detailed failed path."""
+	"""Terminal diagnostics explain failure without depending on rung-key layout."""
 	packet = _packet()
 
 	def failed(*_args: object) -> daily_blog.recovery.RecoveryAttempt:
@@ -772,17 +754,7 @@ def test_terminal_recovery_digest_retains_detailed_failed_rung_facts(
 	)), stage_key="stage6/complete_post/recovery"))
 	with open(result.digest_path, encoding="utf-8") as handle:
 		payload = json.load(handle)
-	path_steps = {
-		path: [
-			item for item in payload["steps"]
-			if f"/recovery/complete_post/{path}/" in f"/{item['step_key']}"
-		]
-		for path in ("writer_complete_post", "daily_outline_expansion")
-	}
-
 	assert result.fault is not None
-	assert all(
-		steps and any(item["reasons"] for item in steps)
-		and all(not item["best_artifact_id"] for item in steps)
-		for steps in path_steps.values()
-	)
+	assert payload["steps"]
+	assert any(item["reasons"] for item in payload["steps"])
+	assert all(not item["best_artifact_id"] for item in payload["steps"])

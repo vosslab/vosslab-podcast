@@ -123,16 +123,6 @@ def test_get_llm_provider_model_apple_is_empty() -> None:
 
 
 #============================================
-def test_get_enabled_llm_transport_falls_back_to_legacy_value() -> None:
-	"""
-	Legacy llm.transport is used when providers are not enabled.
-	"""
-	settings = {"llm": {"transport": "ollama", "providers": {}}}
-	transport = pipeline_settings.get_enabled_llm_transport(settings)
-	assert transport == "ollama"
-
-
-#============================================
 def test_get_llm_provider_model_ollama_single_enabled_model() -> None:
 	"""
 	Enabled Ollama model should be selected from model list.

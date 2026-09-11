@@ -233,8 +233,8 @@ def report_name(test_file: str) -> str:
 			"test_" and end with ".py".
 
 	Returns:
-		str: Report filename, for example "report_bandit_security.txt" when test_file
-			is ".../tests/test_bandit_security.py".
+		str: Report filename, for example "report_ascii_compliance.txt" when test_file
+			is ".../tests/test_ascii_compliance.py".
 	"""
 	# Extract the base filename without directory components.
 	base = os.path.basename(test_file)

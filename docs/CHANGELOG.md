@@ -1,7 +1,32 @@
 ## 2026-09-11
 
+### Behavior or Interface Changes
+
+- Blog word counts remain generation and selection guidance, but an otherwise usable Markdown post
+  no longer receives another model call or fails publication solely for missing a fixed word band.
+- Daily-outline ranking and verdict parsers now recover the first bounded JSON object from ordinary
+  explanatory prose or Markdown fences, ignore unrelated metadata, and supply conservative defaults
+  for omitted explanatory fields while retaining hard identity, type, duplicate-key, and size gates.
+- Editorial cache identity no longer changes when only retry or concurrency policy changes; those
+  execution controls do not change the requested model content.
+
+### Removals and Deprecations
+
+- Removed permanent tests for editorial word-target formulas, hard word-band rejection, retired
+  configuration and pending-event compatibility, and internal Stage 6 reviewer-slot topology.
+- Removed the duplicated vendored Bandit and indentation pytest modules; their repository-wide
+  checks remain in the explicit E2E lane.
+- Removed the stale new-repository E2E after its private mirror-clone seam disappeared. Permanent
+  repository-discovery, mirror-origin, and exact-Git tests retain the durable regression coverage
+  without an offline Git-command shim.
+
 ### Fixes and Maintenance
 
+- Reworked permanent tests to assert complete candidate sets, recovery outcomes, cache freshness,
+  progress facts, and publication behavior without freezing reviewer order, exact log sentences,
+  arbitrary cache defaults, dataclass positional layouts, or exact collaborator keyword sets.
+- Updated the controlled publication E2E to derive the installed reader URL, authorize its
+  same-date replacement explicitly, and report the actual exception when the workflow fails.
 - Synchronized shared style guides, tests, and repository support files from the starter template.
 - Synchronized shared style guides, tests, and repository support files from the starter template.
 ## 2026-09-10

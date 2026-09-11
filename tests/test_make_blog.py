@@ -9,7 +9,6 @@ import pytest
 
 # local repo modules
 import make_blog
-import automation.publish_daily_blog
 
 
 #============================================

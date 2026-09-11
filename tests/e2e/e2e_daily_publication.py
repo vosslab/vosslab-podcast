@@ -339,11 +339,16 @@ def _assert_date_summary_retains_run(root: pathlib.Path, run_id: str) -> dict:
 def _assert_published(publisher: pathlib.Path, summary: dict) -> None:
 	"""Check the retained terminal identity against the reader-visible outputs."""
 	installed = publisher / "docs" / "blog" / "posts" / f"{REPORT_DATE}.md"
+	if not installed.is_file():
+		raise RuntimeError("Imported publication is not available to readers.")
+	match = re.search(r"^slug:\s*([a-z]+)\s*$", installed.read_text(encoding="utf-8"), re.MULTILINE)
+	if match is None:
+		raise RuntimeError("Imported publication has no valid reader URL segment.")
 	rendered = (
 		publisher / "generated" / "releases" / REPORT_DATE / "blog" / "2026" / "08" / "23"
-		/ "publication-fixture" / "index.html"
+		/ match.group(1) / "index.html"
 	)
-	if not (installed.is_file() and rendered.is_file()):
+	if not rendered.is_file():
 		raise RuntimeError("Imported publication is not available to readers.")
 	if summary["verified_page_sha256"] != hashlib.sha256(rendered.read_bytes()).hexdigest():
 		raise RuntimeError("Page verification receipt does not bind its rendered page.")
@@ -379,7 +384,10 @@ def _success_and_overwrite() -> None:
 			stack.enter_context(unittest.mock.patch.object(make_blog, "SETTINGS_PATH", replacement_root / "settings.yaml"))
 			stack.enter_context(unittest.mock.patch.object(make_blog, "OUTPUT_ROOT", replacement_root / "output-pipeline"))
 			with unittest.mock.patch("daily_blog.orchestrator.new_run_id", return_value="controlled-replacement"):
-				if make_blog.command(["--date", REPORT_DATE], runtime=replacement_runtime) != 0:
+				replacement_status = make_blog.command(
+					["--date", REPORT_DATE, "--yes"], runtime=replacement_runtime,
+				)
+				if replacement_status != 0:
 					raise RuntimeError("Same-date replacement command failed.")
 			replacement = _assert_date_summary_retains_run(replacement_root, "controlled-replacement")
 			_assert_published(publisher, replacement)
@@ -428,8 +436,11 @@ def main() -> int:
 	try:
 		_success_and_overwrite()
 		_post_import_failure()
-	except (AssertionError, OSError, RuntimeError, TypeError, ValueError, json.JSONDecodeError):
-		print("Daily publication E2E failed.", file=sys.stderr)
+	except (AssertionError, OSError, RuntimeError, TypeError, ValueError, json.JSONDecodeError) as error:
+		print(
+			f"Daily publication E2E failed: {type(error).__name__}: {error}",
+			file=sys.stderr,
+		)
 		return 2
 	print("Daily publication E2E passed.")
 	return 0

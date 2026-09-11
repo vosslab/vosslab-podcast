@@ -38,7 +38,6 @@ def test_logging_policy_accepts_explicit_positive_limits(tmp_path: Path) -> None
 #============================================
 @pytest.mark.parametrize("logging", (
 	{"max_events_per_run": 0},
-	{"detailed_retention_days": 14},
 	{"unknown": 1},
 ))
 def test_logging_policy_fails_closed_for_invalid_settings(
