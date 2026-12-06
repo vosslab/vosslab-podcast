@@ -7,6 +7,7 @@ reader-visible publication behavior, not editorial implementation topology.
 
 # Standard Library
 import contextlib
+import io
 import hashlib
 import json
 import pathlib
@@ -16,6 +17,9 @@ import subprocess
 import sys
 import tempfile
 import unittest.mock
+
+# PIP3 modules
+import PIL.Image
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
@@ -31,6 +35,7 @@ import daily_blog.publication_workflow
 import daily_blog.publisher
 import daily_blog.repository_contracts
 import daily_blog.schema
+import daily_blog.illustration_contract
 
 
 PUBLISHER_ROOT = REPO_ROOT.parent / "vosslab-daily-blog"
@@ -119,19 +124,20 @@ def _source(root: pathlib.Path) -> tuple[
 		"repository": repository, "repository_url": "https://github.com/" + repository,
 		"clone_url": "https://github.com/" + repository + ".git", "created_at": "2020-01-01T00:00:00Z", "is_fork": False,
 	}) for repository in ("vosslab/fixture", "vosslab/second-fixture"))
-	roster = daily_blog.repository_contracts.RepositoryRoster.create("vosslab", repositories)
+	roster = daily_blog.repository_contracts.RepositoryRoster.create("vosslab", list(repositories))
 	mirrors, activities, items = [], [], []
 	for index, repository in enumerate(repositories):
 		revision = ("a" if index == 0 else "d") * 40
+		cache_path = str(root / "mirrors" / repository.repository)
 		mirror = {"repository": repository.repository, "repository_url": repository.repository_url,
 			"clone_url": repository.clone_url, "created_at": repository.created_at, "is_fork": False,
-			"roster_id": roster.roster_id, "cache_path": str(root / "mirrors" / repository.repository),
+			"roster_id": roster.roster_id, "cache_path": cache_path,
 			"default_revision": revision, "object_available": True, "ref_fingerprint": ("b" if index == 0 else "e") * 64,
 			"refresh_result": "refreshed", "refresh_error": "", "refreshed_at": "2026-08-23T12:00:00Z"}
 		commit = daily_blog.schema.CommitActivity(revision, (), "vosslab", "vosslab@example.test",
 			"2026-08-23T12:00:00Z", "2026-08-23T12:00:00Z", "Fixture evidence-grounded work")
 		activity = daily_blog.schema.RepositoryActivity(repository.repository, repository.repository_url,
-			mirror["cache_path"], revision, (commit,), (daily_blog.schema.RevisionRange("", revision),), (revision,), False,
+			cache_path, revision, (commit,), (daily_blog.schema.RevisionRange("", revision),), (revision,), False,
 			(daily_blog.repository_contracts.RepositoryLifecycleEvent(
 				"repository_created", repository.created_at, False, "github_owner_roster"),))
 		item = daily_blog.schema.EvidenceItem.create("dated_changelog", repository.repository, revision,
@@ -152,7 +158,7 @@ def _source(root: pathlib.Path) -> tuple[
 			asset_path=UNSELECTED_ASSET_PATH, publish_path=UNSELECTED_PUBLISH_PATH,
 		),
 	))
-	packet = daily_blog.schema.EvidencePacket.create(REPORT_DATE, "America/Chicago", True, {}, mirrors, activities, items)
+	packet = daily_blog.schema.EvidencePacket.create(REPORT_DATE, "America/Chicago", True, {}, tuple(mirrors), activities, items)
 	return roster, mirrors, activities, packet, {
 		SELECTED_ASSET_PATH: b"selected-image",
 		UNSELECTED_ASSET_PATH: b"unselected-image",
@@ -201,7 +207,7 @@ def _post(title: str, evidence_ids: tuple[str, ...]) -> str:
 	return ("---\ndate: 2026-08-23\nslug: " + title.lower().replace(" ", "-")
 		+ "\ngenerator_run: controlled-e2e\nevidence_manifest: evidence.json\neditorial_projection: editorial_projection.json\n---\n"
 		+ f"# {title}\n\n{opening}\n\n"
-		"<!-- more -->\n\n"
+		# Model output deliberately omits excerpt packaging; Stage 8 owns it.
 		f"## Following the fixture\n\n{fixture_story}\n\n"
 		f"## Comparing the second repository\n\n{second_story}\n\n"
 		"## Inspecting the selected result\n\n"
@@ -247,6 +253,8 @@ class _OfflineRunner:
 		if type(route) is not daily_blog.editorial_stage_config.RoleRoute:
 			raise RuntimeError("Controlled runner requires one exact typed editorial route.")
 		name = route.name
+		if name == "heading_image_designer":
+			return '{"art_prompt":"An imagined bridge connecting islands of light","alt_text":"An imagined bridge connecting islands of light"}'
 		if name == "daily_outline_ranking":
 			identifiers = self._story_ids(prompt)
 			return json.dumps({"artifact_ids": list(identifiers), "scores": {item: 90 for item in identifiers}, "rationale": "grounded"})
@@ -279,7 +287,7 @@ class _OfflineRunner:
 
 #============================================
 def _runtime(
-	root: pathlib.Path, publisher: pathlib.Path, fail_page: bool,
+	root: pathlib.Path, publisher: pathlib.Path, fail_page: bool, heading_art: bool = False,
 ) -> tuple[daily_blog.publication_workflow.PublicationRuntime, _OfflineRunner]:
 	"""Bind the public command to controlled external dependencies only."""
 	roster, mirrors, activities, packet, assets = _source(root)
@@ -292,6 +300,14 @@ def _runtime(
 		item.evidence_id for item in packet.items if item.asset_path == SELECTED_ASSET_PATH
 	)
 	runner = _OfflineRunner(change_ids + (selected_screenshot_id,))
+
+	def image_worker(art_prompt: str, working_directory: str) -> bytes:
+		"""Control the API seam only; all final artwork contracts remain production code."""
+		if not heading_art:
+			raise daily_blog.illustration_contract.IllustrationUnavailable("managed_generation_unavailable")
+		output = io.BytesIO()
+		PIL.Image.new("RGB", (160, 90), "navy").save(output, format="PNG")
+		return output.getvalue()
 
 	def page_verifier(repository: str, receipt: dict) -> dict:
 		if fail_page:
@@ -317,6 +333,7 @@ def _runtime(
 		route_runner=runner,
 	publisher_function=daily_blog.publisher.import_bundle,
 		page_verifier=page_verifier,
+		heading_image_worker=image_worker,
 	), runner
 
 
@@ -336,7 +353,7 @@ def _assert_date_summary_retains_run(root: pathlib.Path, run_id: str) -> dict:
 
 
 #============================================
-def _assert_published(publisher: pathlib.Path, summary: dict) -> None:
+def _assert_published(publisher: pathlib.Path, summary: dict, heading_art: bool = False) -> None:
 	"""Check the retained terminal identity against the reader-visible outputs."""
 	installed = publisher / "docs" / "blog" / "posts" / f"{REPORT_DATE}.md"
 	if not installed.is_file():
@@ -357,6 +374,30 @@ def _assert_published(publisher: pathlib.Path, summary: dict) -> None:
 		raise RuntimeError("Selected survivor image did not cross the publisher boundary.")
 	if (installed_assets / "unselected.png").exists():
 		raise RuntimeError("Unselected aggregate image crossed the survivor boundary.")
+	art_paths = list(installed_assets.glob("heading_*.png"))
+	if bool(art_paths) != heading_art or len(art_paths) > 1:
+		raise RuntimeError("Optional heading art did not match the controlled provider outcome.")
+	if heading_art:
+		output = io.BytesIO()
+		PIL.Image.new("RGB", (160, 90), "navy").save(output, format="PNG")
+		expected = output.getvalue()
+		image_match = re.search(
+			r'<img\b[^>]*\bsrc="([^"]*/' + re.escape(art_paths[0].name) + r')"',
+			rendered.read_text(encoding="utf-8"),
+		)
+		if image_match is None:
+			raise RuntimeError("Rendered page did not reference the heading illustration.")
+		built = (rendered.parent / image_match.group(1)).resolve()
+		if not built.is_relative_to(publisher / "generated" / "releases" / REPORT_DATE):
+			raise RuntimeError("Built heading illustration path escaped its release.")
+		if art_paths[0].read_bytes() != expected or not built.is_file() or built.read_bytes() != expected:
+			raise RuntimeError("Built heading illustration bytes differ from the controlled raster.")
+		if "AI-generated illustration:" not in installed.read_text(encoding="utf-8"):
+			raise RuntimeError("Generated heading art lost its reader-visible illustration label.")
+	else:
+		built_assets = publisher / "generated" / "releases" / REPORT_DATE
+		if list(built_assets.rglob("heading_*.png")):
+			raise RuntimeError("Same-date replacement retained obsolete generated artwork.")
 
 
 #============================================
@@ -370,12 +411,12 @@ def _success_and_overwrite() -> None:
 		with contextlib.ExitStack() as stack:
 			stack.enter_context(unittest.mock.patch.object(make_blog, "SETTINGS_PATH", root / "settings.yaml"))
 			stack.enter_context(unittest.mock.patch.object(make_blog, "OUTPUT_ROOT", root / "output-pipeline"))
-			first_runtime, _first_runner = _runtime(root, publisher, False)
+			first_runtime, _first_runner = _runtime(root, publisher, False, heading_art=True)
 			with unittest.mock.patch("daily_blog.orchestrator.new_run_id", return_value="controlled-first"):
 				if make_blog.command(["--date", REPORT_DATE], runtime=first_runtime) != 0:
 					raise RuntimeError("Controlled publication command failed.")
 			first_summary = _assert_date_summary_retains_run(root, "controlled-first")
-			_assert_published(publisher, first_summary)
+			_assert_published(publisher, first_summary, heading_art=True)
 			replacement_root = root / "replacement"
 			replacement_root.mkdir()
 			(replacement_root / "output-pipeline").mkdir()
@@ -442,7 +483,7 @@ def main() -> int:
 			file=sys.stderr,
 		)
 		return 2
-	print("Daily publication E2E passed.")
+	print("Daily publication E2E passed: generated heading bytes built; unavailable art preserved publication; same-date replacement removed obsolete art; page failure retained committed post.")
 	return 0
 
 

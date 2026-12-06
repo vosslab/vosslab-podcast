@@ -11,12 +11,14 @@ import daily_blog.artifacts
 import daily_blog.publication_url
 import daily_blog.schema
 import daily_blog.publication_admission
+import daily_blog.publication_body
 
 
 MACHINE_METADATA_FIELDS = daily_blog.artifacts.PUBLICATION_MACHINE_METADATA_FIELDS
 PUBLICATION_REPAIR_REASONS = frozenset({
 	"machine_metadata_constructed", "machine_metadata_repaired",
 	"publication_heading_normalized",
+	"publication_excerpt_normalized",
 })
 FRONT_MATTER_RE = re.compile(r"\A---\n(?P<metadata>.*?)\n---\n", re.DOTALL)
 H1_RE = re.compile(r"^#\s+(?P<title>\S.*?)\s*$", re.MULTILINE)
@@ -74,6 +76,8 @@ class PublicationValidationResult:
 			expected_body, _title, _changed = _normalize_publication_heading(
 				source_body, self.source_post.report_date,
 			)
+		if "publication_excerpt_normalized" in self.reasons:
+			expected_body, _changed = daily_blog.publication_body.normalize_excerpt(expected_body)
 		if expected_body != post_body or set(post_metadata or ()) != set(MACHINE_METADATA_FIELDS):
 			raise RuntimeError("Publication validation repair changed content outside machine packaging.")
 
@@ -136,22 +140,8 @@ def _metadata(report_date: str, generator_run: str, url_word: str) -> dict[str, 
 #============================================
 def _normalize_publication_heading(body: str, report_date: str) -> tuple[str, str, bool]:
 	"""Return one publishable H1 without requiring model packaging compliance."""
-	matches = tuple(H1_RE.finditer(body))
-	if len(matches) == 1:
-		return body, matches[0].group("title"), False
-	if not matches:
-		title = "Work on " + report_date
-		return "# " + title + "\n\n" + body.lstrip(), title, True
-	first = True
-
-	def normalize(match: re.Match[str]) -> str:
-		nonlocal first
-		if first:
-			first = False
-			return match.group(0)
-		return "## " + match.group("title")
-
-	return H1_RE.sub(normalize, body), matches[0].group("title"), True
+	result = daily_blog.publication_body.normalize_heading(body, report_date)
+	return result
 
 
 #============================================
@@ -199,6 +189,7 @@ def validate_result_for_inputs(
 	packets: collections.abc.Sequence[daily_blog.schema.EvidencePacket],
 	approved_output_root: str,
 	generator_run: str,
+	surface: daily_blog.publication_admission.PublicationSurface | None = None,
 ) -> PublicationValidationResult:
 	"""Verify one Stage-8 parent/derivative link against trusted run inputs."""
 	if type(result) is not PublicationValidationResult or result.source_post is not source_post:
@@ -208,6 +199,8 @@ def validate_result_for_inputs(
 	root = _require_output_root(approved_output_root)
 	run_id = _require_generator_run(generator_run)
 	for post in (result.source_post, result.post):
+		if surface is not None and surface.generated_illustration is not None:
+			surface.generated_illustration.verify_post(post.content)
 		try:
 			post._validate_machine_state()
 		except (AttributeError, TypeError, RuntimeError) as error:
@@ -217,6 +210,9 @@ def validate_result_for_inputs(
 		semantic_scope = _semantic_scope(post, packets)
 		eligibility = daily_blog.artifacts.evaluate_eligibility(
 			post, packets, (root,), semantic_scope,
+			approved_illustration_paths=(() if surface is None or surface.generated_illustration is None else (
+				surface.generated_illustration.publish_path,
+			)),
 		)
 		if not eligibility.eligible:
 			raise RuntimeError(
@@ -266,6 +262,9 @@ def validate_and_repair_complete_post(
 	semantic_scope = _semantic_scope(post, packets)
 	source_eligibility = daily_blog.artifacts.evaluate_eligibility(
 		post, packets, (root,), semantic_scope,
+		approved_illustration_paths=(() if surface.generated_illustration is None else (
+			surface.generated_illustration.publish_path,
+		)),
 	)
 	if not source_eligibility.eligible:
 		raise RuntimeError(
@@ -283,10 +282,13 @@ def validate_and_repair_complete_post(
 		raise RuntimeError("Publication validation recovery scope is invalid.")
 	body, existing_metadata = _body_and_metadata(post.content)
 	body, _title, heading_changed = _normalize_publication_heading(body, report_date)
+	body, excerpt_changed = daily_blog.publication_body.normalize_excerpt(body)
 	canonical_metadata = _metadata(report_date, run_id, url_word)
 	reason_set = set()
 	if heading_changed:
 		reason_set.add("publication_heading_normalized")
+	if excerpt_changed:
+		reason_set.add("publication_excerpt_normalized")
 	if existing_metadata is None:
 		reason_set.add("machine_metadata_constructed")
 	elif existing_metadata != canonical_metadata:
@@ -301,5 +303,5 @@ def validate_and_repair_complete_post(
 	)
 	return validate_result_for_inputs(
 		result, source_post=post, report_date=report_date, packets=packets,
-		approved_output_root=root, generator_run=run_id,
+		approved_output_root=root, generator_run=run_id, surface=surface,
 	)

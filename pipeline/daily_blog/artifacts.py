@@ -728,6 +728,7 @@ def evaluate_eligibility(
 	packets: collections.abc.Sequence[daily_blog.schema.EvidencePacket],
 	approved_output_roots: tuple[str, ...] = (),
 	allowed_repositories: tuple[str, ...] | frozenset[str] | None = None,
+	*, approved_illustration_paths: tuple[str, ...] = (),
 ) -> EligibilityResult:
 	"""Return all deterministic candidate defects without stopping peer filtering."""
 	if type(artifact) not in ARTIFACT_TYPES:
@@ -773,6 +774,8 @@ def evaluate_eligibility(
 		for item in by_packet[packet_id].items
 		if item.kind == "screenshot" and type(item.publish_path) is str and item.publish_path
 	}
+	if type(artifact) is CompletePost:
+		approved_images.update(approved_illustration_paths)
 	if any(path not in approved_images for path in set(parsed_images) | set(declared_images)):
 		reasons.add("unapproved_image_path")
 	if type(artifact) is CompletePost:

@@ -5,12 +5,13 @@ import re
 
 # local repo modules
 import daily_blog.artifacts
+import daily_blog.illustration_contract
 import daily_blog.io_utils
 import daily_blog.publication_admission
 import daily_blog.schema
 
 
-PUBLICATION_SURFACE_SCHEMA_VERSION = "vosslab.daily-blog.publication-surface.v1"
+PUBLICATION_SURFACE_SCHEMA_VERSION = "vosslab.daily-blog.publication-surface.v2"
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -42,6 +43,9 @@ def publication_surface_value(
 		],
 		"editorial_projection_id": surface.projection.projection_id,
 		"allowed_evidence_ids": list(surface.allowed_evidence_ids),
+		"generated_illustration": (
+			None if surface.generated_illustration is None else surface.generated_illustration.to_dict()
+		),
 		"allowed_images": [
 			{
 				"evidence_id": image.evidence_id,
@@ -84,7 +88,7 @@ def validate_publication_surface_value(
 	required = {
 		"schema_version", "surface_id", "report_date", "timezone", "aggregate_packet_id",
 		"source_packet_ids", "repositories", "source_artifacts", "editorial_projection_id",
-		"allowed_evidence_ids", "allowed_images",
+		"allowed_evidence_ids", "allowed_images", "generated_illustration",
 	}
 	if set(value) != required or value.get("schema_version") != PUBLICATION_SURFACE_SCHEMA_VERSION:
 		raise RuntimeError("Publication surface schema is unsupported.")
@@ -169,6 +173,10 @@ def validate_publication_surface_value(
 		image_keys.append((evidence_id, asset_path, publish_path))
 	if image_keys != sorted(image_keys):
 		raise RuntimeError("Publication surface images are not canonical.")
+	if value["generated_illustration"] is not None:
+		art = daily_blog.illustration_contract.GeneratedIllustration.from_dict(value["generated_illustration"])
+		if art.report_date != packet.report_date or art.asset_path in seen_assets or art.publish_path in seen_publish_paths:
+			raise RuntimeError("Publication illustration conflicts with evidence images.")
 	projection_ids = {excerpt.evidence_id for excerpt in projection.excerpts}
 	if value["allowed_evidence_ids"] != sorted(projection_ids | seen_evidence_ids):
 		raise RuntimeError("Publication surface evidence scope does not equal its evidence channels.")

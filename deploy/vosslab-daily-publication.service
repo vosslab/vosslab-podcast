@@ -11,7 +11,7 @@ Environment=TZ=America/Chicago
 Environment=HERMES_HOME=/home/vosslab/.hermes
 Environment=PATH=/home/vosslab/.local/bin:/usr/local/bin:/usr/bin:/bin
 ExecStart=/home/vosslab/nsh/vosslab-podcast/make_blog.py --yesterday
-TimeoutStartSec=4h
+TimeoutStartSec=6h
 NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=full

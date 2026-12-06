@@ -49,6 +49,7 @@ class PublicationRuntime:
 	route_runner: object | None = None
 	publisher_function: collections.abc.Callable | None = None
 	page_verifier: collections.abc.Callable | None = None
+	heading_image_worker: collections.abc.Callable[[str, str], bytes] | None = None
 
 
 #============================================
@@ -717,7 +718,7 @@ def validate_selected_post(
 	daily_blog.publication_validation.validate_result_for_inputs(
 		result, source_post=post, report_date=coordinator.report_date, packets=packets,
 		approved_output_root=os.path.abspath(coordinator.config.output_root),
-		generator_run=coordinator.run_id,
+		generator_run=coordinator.run_id, surface=surface,
 	)
 	value = {
 		"before_artifact_id": result.before_artifact_id,

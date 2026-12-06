@@ -124,6 +124,9 @@ def _publisher_tree(
 		}),
 	])
 	post = POST + f"\n<!-- evidence: {item.evidence_id} -->\n"
+	# Current bundles transfer only images explicitly selected by the final post.
+	if include_surface_image:
+		post += "\n![Selected](2026-08-26/selected.png)\n"
 	body = post.split("---\n", 2)[2]
 	selected = daily_blog.artifacts.CompletePost.create_publication_derivative(
 		REPORT_DATE, (packet,), ("vosslab/project",), body, (item.evidence_id,), REPORT_DATE,
@@ -131,7 +134,7 @@ def _publisher_tree(
 		{
 			"date": REPORT_DATE, "slug": "durable-boundaries", "generator_run": "run-one",
 			"evidence_manifest": "evidence.json", "editorial_projection": "editorial_projection.json",
-		},
+		}, daily_blog.artifacts.referenced_image_paths(body),
 	)
 	post_path = root / "docs" / "blog" / "posts" / f"{REPORT_DATE}.md"
 	post_path.parent.mkdir(parents=True)
@@ -438,6 +441,7 @@ def test_verify_published_page_rejects_an_unselected_article_image(
 		"<html><main><time datetime='2026-08-26T00:00:00Z'>August 26, 2026</time>"
 		"<article class='md-content__inner md-typeset'><h1>Durable Boundaries</h1>"
 		"<p>A grounded maker note.</p>"
+		"<img src='../../../../../2026-08-26/selected.png' alt='Selected'>"
 		"<img src='../../../../../2026-08-26/unselected.png' alt='Unselected'>"
 		"</article></main></html>",
 		encoding="utf-8",

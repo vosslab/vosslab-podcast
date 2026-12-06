@@ -5,6 +5,7 @@ import dataclasses
 
 # local repo modules
 import daily_blog.artifacts
+import daily_blog.illustration_contract
 import daily_blog.projection
 import daily_blog.schema
 import daily_blog.stage6_context
@@ -21,6 +22,7 @@ class PublicationSurface:
 	coverage_repositories: tuple[str, ...]
 	source_artifacts: tuple[daily_blog.artifacts.EditorialArtifact, ...]
 	daily_outline: daily_blog.artifacts.DailyOutline = dataclasses.field(init=False)
+	generated_illustration: daily_blog.illustration_contract.GeneratedIllustration | None = None
 	repo_stories: tuple[daily_blog.artifacts.RepoStory, ...] = dataclasses.field(init=False)
 	narrative_repo_stories: tuple[daily_blog.artifacts.RepoStory, ...] = dataclasses.field(init=False)
 	narrative_repositories: tuple[str, ...] = dataclasses.field(init=False)
@@ -35,7 +37,10 @@ class PublicationSurface:
 	@property
 	def allowed_image_paths(self) -> tuple[str, ...]:
 		"""Return the post-body paths derived from typed image authority."""
-		return tuple(sorted(image.publish_path for image in self.allowed_images))
+		paths = [image.publish_path for image in self.allowed_images]
+		if self.generated_illustration is not None:
+			paths.append(self.generated_illustration.publish_path)
+		return tuple(sorted(paths))
 
 	#============================================
 	def __post_init__(self) -> None:
@@ -152,6 +157,16 @@ class PublicationSurface:
 		object.__setattr__(self, "projection", projection)
 		object.__setattr__(self, "allowed_evidence_ids", tuple(sorted(allowed_ids)))
 		object.__setattr__(self, "allowed_images", allowed_images)
+		if self.generated_illustration is not None:
+			art = self.generated_illustration
+			if type(art) is not daily_blog.illustration_contract.GeneratedIllustration:
+				raise RuntimeError("Publication illustration requires sealed typed metadata.")
+			art.__post_init__()
+			if art.report_date != packet.report_date or any(
+				art.publish_path == image.publish_path or art.asset_path == image.asset_path
+				for image in allowed_images
+			):
+				raise RuntimeError("Publication illustration conflicts with screenshot authority.")
 
 #============================================
 def build_surface(
@@ -311,12 +326,19 @@ def survivor_assets(
 	):
 		raise RuntimeError("Publication surface assets require exact typed inputs.")
 	by_publish_path = {image.publish_path: image.asset_path for image in surface.allowed_images}
+	if surface.generated_illustration is not None:
+		art = surface.generated_illustration
+		by_publish_path[art.publish_path] = art.asset_path
 	selected_paths = surface.allowed_image_paths if post is None else post.image_paths
 	if not set(selected_paths).issubset(by_publish_path):
 		raise RuntimeError("Final post references an image outside its publication surface.")
 	required = {by_publish_path[path] for path in selected_paths}
 	if any(path not in assets or type(assets[path]) is not bytes for path in required):
 		raise RuntimeError("Publication surface is missing a survivor screenshot asset.")
+	if surface.generated_illustration is not None:
+		art = surface.generated_illustration
+		if art.asset_path in required:
+			art.verify_bytes(assets[art.asset_path])
 	return {path: assets[path] for path in sorted(required)}
 
 
@@ -350,8 +372,13 @@ def complete_post_mechanical_eligibility(
 	)
 	base = daily_blog.artifacts.evaluate_eligibility(
 		post, surface.source_packets, (output_root,), allowed_repositories,
+		approved_illustration_paths=(() if surface.generated_illustration is None else (
+			surface.generated_illustration.publish_path,
+		)),
 	)
 	reasons = set(base.reasons)
+	if surface.generated_illustration is not None:
+		surface.generated_illustration.verify_post(post.content)
 	used_ids = set(daily_blog.artifacts.evidence_references(post.content)) | set(post.evidence_ids)
 	allowed_evidence_ids = (
 		{item.evidence_id for item in surface.packet.items}

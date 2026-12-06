@@ -147,6 +147,7 @@ def test_command_route_sends_prompt_through_stdin(
 		captured["command"] = command
 		captured["input"] = kwargs["input"]
 		captured["shell"] = kwargs["shell"]
+		captured["timeout"] = kwargs["timeout"]
 		return dataclasses.make_dataclass(
 			"Result", [("returncode", int), ("stdout", str), ("stderr", str)]
 		)(0, "response", "")
@@ -165,6 +166,7 @@ def test_command_route_sends_prompt_through_stdin(
 	assert captured["input"] == "full prompt"
 	assert response == "response"
 	assert captured["shell"] is False
+	assert captured["timeout"] == 300
 
 
 #============================================

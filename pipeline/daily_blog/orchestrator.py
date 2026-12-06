@@ -13,6 +13,7 @@ import daily_blog.activity
 import daily_blog.config
 import daily_blog.editorial
 import daily_blog.io_utils
+import daily_blog.heading_images
 import daily_blog.locks
 import daily_blog.observability
 import daily_blog.prompt_registry.definitions
@@ -369,6 +370,37 @@ class DailyPublicationOrchestrator:
 					self.record.best_artifact_id, covered_post.artifact_id,
 				),
 			)
+			if self.store.progress is not None:
+				self.store.progress.note("F4", "Designing an optional heading illustration...")
+			heading = daily_blog.heading_images.generate_heading_image(
+				covered_post, surface, self.route_runner, self.route_budget,
+				self.config.complete_post.writer_route, self.generator_root, self.cache,
+				self.runtime.heading_image_worker,
+			)
+			surface = heading.surface
+			available_assets = {**acquisition.assets, **heading.assets}
+			self.store.write_artifact("heading_illustration.json", {
+				"status": heading.status, "source_post_hash": covered_post.content_hash,
+				"illustration": None if surface.generated_illustration is None else surface.generated_illustration.to_dict(),
+			})
+			self.store.record_editorial_step(
+				self.record,
+				daily_blog.replication.StepReliability(
+					"heading_illustration",
+					"succeeded" if heading.post is not covered_post else "degraded",
+					1, int(heading.post is not covered_post), int(heading.post is covered_post),
+					int(heading.status == "reused"), int(heading.post is not covered_post),
+					0, heading.post.artifact_id,
+					() if heading.post is not covered_post else (heading.status,),
+				),
+				(daily_blog.run_contracts.ObserveIncumbent() if heading.post is covered_post else
+					daily_blog.run_contracts.RepairPublicationIncumbent(
+						covered_post.artifact_id, heading.post.artifact_id,
+					)),
+			)
+			covered_post = heading.post
+			if self.store.progress is not None:
+				self.store.progress.note("F4", "Heading illustration: " + heading.status)
 			url_word = daily_blog.publication_url.select_url_word(
 				covered_post, self.route_runner, self.route_budget,
 				self.config.final_synthesis.reviewer_route, self.generator_root,
@@ -384,7 +416,7 @@ class DailyPublicationOrchestrator:
 			if validated.source_post is not covered_post:
 				raise RuntimeError("Publication validation must retain the exact covered source post.")
 			image_selection = daily_blog.publication_images.resolve_final_post_images(
-				surface, validated.post, acquisition.assets,
+				surface, validated.post, available_assets,
 			)
 			self.store.write_artifact(
 				"publication_image_selection.json", image_selection.to_dict(),

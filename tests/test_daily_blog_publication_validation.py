@@ -170,6 +170,34 @@ def test_repairs_only_metadata_and_is_idempotent(tmp_path: pathlib.Path) -> None
 
 
 #============================================
+@pytest.mark.parametrize("sectioned", (True, False))
+def test_missing_excerpt_is_repaired_without_reauthoring(
+	tmp_path: pathlib.Path, sectioned: bool,
+) -> None:
+	"""An omitted presentation delimiter cannot discard an otherwise usable post."""
+	original = _post(tmp_path).content.replace("<!-- more -->\n\n", "")
+	if sectioned:
+		original = original.replace(
+			"## The grounded boundary", "```markdown\n## Example only\n```\n\n## The grounded boundary",
+		)
+	if not sectioned:
+		original = original.replace("## The grounded boundary\n\n", "")
+		original = original.replace("## Project coverage\n\n", "")
+	post = _post(tmp_path, original)
+	first = _validate(post, tmp_path)
+	second = _validate(first.post, tmp_path)
+	before = post.content.split("---\n", 2)[2]
+	after = first.post.content.split("---\n", 2)[2]
+
+	assert "publication_excerpt_normalized" in first.reasons
+	assert after.count("<!-- more -->") == 1
+	assert after.replace("<!-- more -->\n\n", "").strip() == before.strip()
+	if sectioned:
+		assert "<!-- more -->\n\n## The grounded boundary" in after
+	assert second.post is first.post and not second.repaired
+
+
+#============================================
 def test_rejects_packet_union_outside_the_survivor_publication_surface(tmp_path: pathlib.Path) -> None:
 	"""Stage 8 cannot expand a survivor-scoped post through an aggregate packet union."""
 	first = _packet()

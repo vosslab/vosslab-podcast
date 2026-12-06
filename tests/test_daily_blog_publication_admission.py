@@ -472,6 +472,37 @@ def test_image_decorator_selects_catalog_identity_and_machine_assigns_route(tmp_
 	assert selection.images[0].destination_path == "docs/blog/posts/2026-08-29/first.png"
 
 
+def test_image_decoration_derives_scope_from_new_screenshot(tmp_path: Path) -> None:
+	"""An admitted screenshot can add a repository to the cited post scope."""
+	first = _packet("vosslab/first", "first.png")
+	second = _packet("vosslab/second", "second.png")
+	change = next(item for item in first.items if item.kind == "dated_changelog")
+	image = daily_blog.schema.EvidenceItem.create(
+		"screenshot", "vosslab/second", "a" * 40, "image.png", "c" * 40,
+		"Screenshot.", "fixture", asset_path="assets/second.png",
+		publish_path="2026-08-29/second.png",
+	)
+	second = daily_blog.schema.EvidencePacket.create(
+		second.report_date, second.timezone, True, {}, [], list(second.activity), [image],
+	)
+	packets = (first, second)
+	catalog = daily_blog.publication_images.build_image_catalog(
+		second, {image.asset_path: b"image"},
+	)
+	post = daily_blog.artifacts.CompletePost.create(
+		first.report_date, packets, ("vosslab/first",),
+		"# Work log\n\nFinished work. <!-- evidence: " + change.evidence_id + " -->\n",
+		(change.evidence_id,), first.report_date, str(tmp_path / "post.md"), (),
+	)
+	plan = daily_blog.publication_images.parse_image_decoration(
+		'{"placements":[{"image_id":"' + image.evidence_id
+		+ '","after_block":1,"alt_text":"Completed work"}]}', catalog, 2,
+	)
+	decorated = daily_blog.publication_images.apply_image_decoration(post, catalog, plan, packets)
+	assert daily_blog.artifacts.evaluate_eligibility(decorated, packets, (str(tmp_path),)).eligible
+	assert decorated.repositories == ("vosslab/first", "vosslab/second")
+
+
 def test_image_decorator_route_is_optional_and_machine_resolves_selected_id(
 	tmp_path: Path,
 ) -> None:

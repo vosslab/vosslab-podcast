@@ -16,6 +16,7 @@ import daily_blog.json_contracts
 import daily_blog.publication_storage
 import daily_blog.publication_source_safety
 import daily_blog.publication_admission
+import daily_blog.publication_asset_contract
 import daily_blog.publication_surface_contract
 
 
@@ -432,7 +433,7 @@ def _surface_allowed_image_paths(surface_value: dict[str, object]) -> tuple[str,
 	images = surface_value["allowed_images"]
 	if not isinstance(images, list):
 		raise RuntimeError("Publication surface images are invalid.")
-	return tuple(image["publish_path"] for image in images if isinstance(image, dict))
+	return tuple(image["publish_path"] for image in daily_blog.publication_asset_contract.surface_assets(surface_value).values())
 
 
 #============================================
@@ -441,7 +442,7 @@ def _surface_assets(surface_value: dict[str, object]) -> dict[str, dict[str, obj
 	images = surface_value["allowed_images"]
 	if not isinstance(images, list):
 		raise RuntimeError("Publication surface images are invalid.")
-	return {image["asset_path"]: image for image in images if isinstance(image, dict)}
+	return daily_blog.publication_asset_contract.surface_assets(surface_value)
 
 
 #============================================
@@ -528,27 +529,24 @@ def sealed_bundle_transfer(bundle: object, artifacts: object) -> SealedBundleTra
 	):
 		raise RuntimeError("Sealed bundle transfer selected post binding is invalid.")
 	manifest_assets: dict[str, str] = {}
-	surface_assets = _surface_assets(surface)
-	packet_items = {item.evidence_id: item for item in packet.items}
 	if not isinstance(bundle.get("assets"), list):
 		raise RuntimeError("Sealed bundle transfer asset manifest is invalid.")
 	for item in bundle["assets"]:
-		if not isinstance(item, dict) or set(item) != {"path", "sha256", "evidence_id", "git_blob_hash", "publish_path"}:
+		if not isinstance(item, dict) or type(item.get("path")) is not str or type(item.get("sha256")) is not str:
 			raise RuntimeError("Sealed bundle transfer asset manifest is invalid.")
 		path = daily_blog.schema.validate_bundle_asset_path(item["path"])
-		image = surface_assets.get(path)
-		if (
-			path in manifest_assets or type(item["sha256"]) is not str or image is None
-			or item["evidence_id"] != image["evidence_id"]
-			or item["publish_path"] != image["publish_path"]
-			or item["git_blob_hash"] != packet_items[item["evidence_id"]].blob_hash
-		):
+		if path in manifest_assets:
 			raise RuntimeError("Sealed bundle transfer asset manifest is invalid.")
 		manifest_assets[path] = item["sha256"]
-	if not set(manifest_assets).issubset(surface_assets):
-		raise RuntimeError("Sealed bundle transfer assets exceed the publication surface.")
+	if set(manifest_assets) != daily_blog.publication_asset_contract.selected_asset_paths(surface, post_source):
+		raise RuntimeError("Sealed bundle transfer assets do not equal final image references.")
 	if set(artifacts) != _CORE_TRANSFER_PATHS | set(manifest_assets):
 		raise RuntimeError("Sealed bundle transfer artifacts do not match their manifest.")
+	expected_manifest = daily_blog.publication_asset_contract.asset_manifest(
+		surface, packet, {path: artifacts[path] for path in manifest_assets},
+	)
+	if bundle["assets"] != expected_manifest:
+		raise RuntimeError("Sealed bundle transfer image metadata is invalid.")
 	for path, sha256 in manifest_assets.items():
 		if sha256 != daily_blog.io_utils.sha256_bytes(artifacts[path]):
 			raise RuntimeError("Sealed bundle transfer asset checksum is invalid.")
@@ -678,15 +676,13 @@ def load_reusable_bundle(
 		raise RuntimeError("Cached publication bundle assets are invalid.")
 	manifest_assets = {}
 	for item in bundle["assets"]:
-		if not isinstance(item, dict) or set(item) != {
-			"path", "sha256", "evidence_id", "git_blob_hash", "publish_path"
-		}:
+		if not isinstance(item, dict) or type(item.get("path")) is not str or type(item.get("sha256")) is not str:
 			raise RuntimeError("Cached publication bundle assets are invalid.")
 		asset_path = daily_blog.schema.validate_bundle_asset_path(item["path"])
 		if asset_path in manifest_assets:
 			raise RuntimeError("Cached publication bundle assets are invalid.")
 		manifest_assets[asset_path] = item["sha256"]
-	if manifest_assets != expected_assets or set(expected_assets) != set(_surface_assets(surface_value)):
+	if manifest_assets != expected_assets or set(expected_assets) != daily_blog.publication_asset_contract.selected_asset_paths(surface_value, post):
 		raise RuntimeError("Cached publication bundle assets do not match current evidence.")
 	for asset_path, expected_hash in expected_assets.items():
 		daily_blog.schema.validate_bundle_asset_path(asset_path)
@@ -724,27 +720,8 @@ class BundleWriter:
 		packet: daily_blog.schema.EvidencePacket,
 		assets: dict[str, bytes],
 	) -> list[dict]:
-		"""Build asset hash and provenance entries from selected screenshot evidence."""
-		items_by_evidence_id = {item.evidence_id: item for item in packet.items}
-		surface_assets = _surface_assets(surface_value)
-		if not set(assets).issubset(surface_assets):
-			raise RuntimeError("Bundle assets must remain within publication surface authority.")
-		manifest = []
-		for path in sorted(assets):
-			daily_blog.schema.validate_bundle_asset_path(path)
-			if type(assets[path]) is not bytes:
-				raise RuntimeError("Bundle asset bytes are invalid.")
-			image = surface_assets[path]
-			item = items_by_evidence_id[image["evidence_id"]]
-			manifest.append(
-				{
-					"path": path,
-					"sha256": daily_blog.io_utils.sha256_bytes(assets[path]),
-					"evidence_id": image["evidence_id"],
-					"git_blob_hash": item.blob_hash,
-					"publish_path": image["publish_path"],
-				}
-			)
+		"""Build asset hashes with separate screenshot and generated-art provenance."""
+		manifest = daily_blog.publication_asset_contract.asset_manifest(surface_value, packet, assets)
 		return manifest
 
 	#============================================

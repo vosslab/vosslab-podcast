@@ -120,7 +120,7 @@ def test_recoverable_failure_stops_at_the_configured_retry_boundary() -> None:
 	)[0]
 
 	assert (result.ok, result.failure) == (False, "process_failure")
-	assert result.attempts > 1
+	assert (result.attempts, runner.calls) == (3, 3)
 
 
 def test_unexpected_runner_defect_propagates_without_typed_failure_conversion() -> None:

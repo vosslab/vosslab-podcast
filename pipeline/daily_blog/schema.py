@@ -12,7 +12,7 @@ import daily_blog.model_cache_contract
 import daily_blog.repository_contracts
 
 
-BUNDLE_SCHEMA_VERSION = "vosslab.daily-blog.bundle.v9"
+BUNDLE_SCHEMA_VERSION = "vosslab.daily-blog.bundle.v10"
 EVIDENCE_SCHEMA_VERSION = "vosslab.daily-blog.evidence.v4"
 PROJECTION_SCHEMA_VERSION = "vosslab.daily-blog.editorial-projection.v2"
 BOUNDED_EVIDENCE_CONTEXT_SCHEMA_VERSION = "vosslab.daily-blog.bounded-evidence-context.v2"

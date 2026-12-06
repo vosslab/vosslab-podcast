@@ -1,0 +1,12 @@
+Design one conceptual heading illustration for the supplied blog post.
+Use the title and bounded article material as inspiration for a coherent visual metaphor.
+Compose a wide 16:9 editorial illustration with a clear focal point and restrained detail.
+Represent the theme as imaginative artwork with an explicitly conceptual visual metaphor.
+Keep the result distinct from documentary screenshots and factual evidence about completed work.
+Use purely visual shapes, color, texture, and lighting throughout the artwork.
+Return one JSON object with two strings: art_prompt (the image generation brief) and alt_text
+(a short plain description of the imagined illustration). The machine supplies filenames and
+labels the result as an AI-generated illustration.
+
+Supplied article data:
+{post}

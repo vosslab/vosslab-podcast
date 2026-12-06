@@ -8,6 +8,9 @@ import subprocess
 import daily_blog.editorial_stage_config
 
 
+EDITORIAL_ROUTE_TIMEOUT_SECONDS = 300
+
+
 class EditorialRouteTimeout(TimeoutError):
 	"""The isolated model process exceeded its bounded execution time."""
 
@@ -75,7 +78,7 @@ class CommandRouteRunner:
 				text=True,
 				stdout=subprocess.PIPE,
 				stderr=subprocess.PIPE,
-				timeout=1200,
+				timeout=EDITORIAL_ROUTE_TIMEOUT_SECONDS,
 			)
 		except subprocess.TimeoutExpired:
 			# ASVS 16.5.1: expose one stable category, not the command or payload.

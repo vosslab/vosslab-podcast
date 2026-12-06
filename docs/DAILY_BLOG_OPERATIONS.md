@@ -85,6 +85,29 @@ Stage 7 model frames expose only the evidence ID, a short filename-derived descr
 image when it strengthens the post, but image use is not required. Uncited screenshots remain outside
 the admitted image set and bundle.
 
+After Stage 7 selection and deterministic screenshot/coverage decoration, an optional fresh
+`heading_image_designer` request uses the configured complete-post author route. It receives the
+final title and bounded article content and produces a conceptual art brief plus plain alt text.
+A separate installation-bound Hermes worker resolves the current profile's Nous managed FAL
+entitlement and pins `fal-ai/nano-banana-pro` for a 16:9 illustration. It neither changes shared
+image configuration nor falls back to a direct FAL key. The parent enforces a five-minute
+process-group deadline covering credential refresh, generation, and HTTPS download. Decoded
+PNG/JPEG input is bounded to 8 MiB and 4096 pixels per dimension and normalized to PNG.
+
+Expected designer, provider, download, or raster unavailability leaves the exact incumbent usable
+for Stage 8. Unexpected implementation and sealed-cache integrity errors remain faults. Successful
+art is cached against the source post, designer prompt and route, and pinned image model; failures
+remain retryable. Inspect `heading_illustration.json` and the F4 progress observation for its status.
+The attachment records source-post and packaging-independent source-body hashes, prompt/model
+identity, byte hash, dimensions, and machine-owned paths. Its alt text starts with
+`AI-generated illustration:`. It has no evidence ID,
+Git hash, or packet item, so conceptual artwork cannot become citable implementation evidence.
+The frozen Stage-6 screenshot authority remains unchanged; a derived final publication surface
+adds the separately typed attachment and an explicit publication-repair incumbent transition.
+
+Final admission and sealing recheck the selected-body binding, so intact artwork for another post
+cannot enter this post's bundle. Metadata and heading repair preserve this binding.
+
 Replicated authors create whole-post candidates; eligible grounded work survives partial route loss;
 editors receive candidate-local positive repair objectives with authorized evidence and artifact
 identities; and promotion selects only an eligible whole post. If its normal narrative-scoped
@@ -97,6 +120,12 @@ Citation density, section shape, coverage presentation, and other authored-body 
 editorial repair guidance, not publication gates. A complete post can be admitted when its typed
 provenance, evidence references, repository scope, output path, and image paths are mechanically
 valid. This keeps model variability from turning house-style preferences into pipeline faults.
+
+Stage 8 owns excerpt packaging as well as machine metadata and heading repair. When a usable post
+omits `<!-- more -->`, deterministic code inserts it before the first section outside code examples,
+or at the end of an unsectioned post. Existing separators and authored prose stay unchanged. This
+repair requires no model retry and occurs before bundle sealing. Artwork's source-body binding
+canonicalizes the same packaging; its cache identity versions that normalization.
 
 Stage 6 constructs one finite maximum attempt plan before route dispatch. It admits the primary rung,
 the two recovery rungs, the configured fresh-batch count, and same-request transport retry capacity.
@@ -123,10 +152,12 @@ The user-facing terminal meanings are:
 | Pipeline fault | No publishable result can be produced, or a trusted boundary is unsafe. A typed category and evidence digest identify the fault. | Nonzero |
 
 Editorial degradation is an expected, bounded route-level condition: timeout, malformed response,
-or a failed candidate/review leaves remaining eligible work available. Pipeline faults instead cover
-route exhaustion, no eligible generation, unavailable evidence, invalid configuration, unsafe
-integrity/path state, and unexpected implementation defects. The public CLI emits a structured
-`pipeline_fault` record and exits 2 for a diagnosed pipeline fault.
+or a failed candidate/review leaves remaining eligible work available. Each isolated editorial route
+has a five-minute execution limit before its configured retry and the remaining candidates can
+continue; this prevents a degraded provider from consuming the run-level service deadline. Pipeline
+faults instead cover route exhaustion, no eligible generation, unavailable evidence, invalid
+configuration, unsafe integrity/path state, and unexpected implementation defects. The public CLI
+emits a structured `pipeline_fault` record and exits 2 for a diagnosed pipeline fault.
 
 An exact-transfer preflight rejection is a typed producer/publisher integration fault before publisher
 state changes. A publisher staged-build or commit failure leaves the sealed post or bundle available as
@@ -208,14 +239,16 @@ The producer writes one selected-post handoff at:
 output-pipeline/<owner>/daily_blog/YYYY-MM-DD/publication/
 ```
 
-Its manifest is `vosslab.daily-blog.bundle.v9`. It binds the report date, selected
+Its manifest is `vosslab.daily-blog.bundle.v10`. It binds the report date, selected
 `best_artifact_id`, evidence packet, repository roster, editorial projection, immutable
 `publication_surface.json`, declared assets, activation and prompt-contract identities, generator
 revision, source-safety policy identity, and hashes. The surface records the exact survivor set:
 aggregate and source packet identities, repositories, source-artifact attestations, projected
-evidence IDs, and the one-to-one evidence ID, asset path, and published image-path entries. Bundle
-assets exactly equal those selected image entries; screenshots that remain in aggregate evidence but
-were not cited or otherwise selected by the narrative artifacts are not transferred or published.
+evidence IDs, and the one-to-one evidence ID, asset path, and published image-path entries.
+The strict `vosslab.daily-blog.publication-surface.v2` also carries the optional generated illustration
+under separate provenance. Bundle assets exactly equal the final post's referenced images, not all
+available surface entries. Unused screenshots are not transferred; selected generated artwork is
+verified against its sealed metadata and actual raster bytes before transfer and cache reuse.
 Candidate and referee topology remains producer-side diagnostic state; it is not publisher input.
 
 The producer sends that validated snapshot through one bounded hash-bound standard-input envelope;
@@ -229,10 +262,11 @@ against the short date-owned image paths retained in that receipt, while allowin
 The source-safety identity records the version and digest of the policy applied to the selected
 Markdown. The active `publication_source_safety.v1` policy has an executable 35-case corpus and
 SHA-256 `d50166736d79be7f7715cc0f7585fac71dfb2aecc1c631b10e01aeca2fb63c6b`. It admits only the sealed
-surface screenshot paths and GitHub HTTPS links as reader-visible targets; raw HTML and ambiguous,
+surface screenshot and separately sealed illustration paths and GitHub HTTPS links as reader-visible
+targets; raw HTML and ambiguous,
 disguised, or otherwise unapproved active markup make a candidate editorially ineligible. The
 publisher independently rechecks the same policy and surface scope at import. A cached bundle is
-reused only when its current v9 schema, surface identity, safety identity, and sealed artifacts
+reused only when its current v10 schema, surface identity, safety identity, and sealed artifacts
 validate; otherwise the producer rebuilds it. Earlier publication receipts are retained only for
 archive inspection outside the runtime; the publisher reads and writes only the current record.
 
@@ -293,10 +327,21 @@ source source_me.sh && python3 tests/e2e/e2e_daily_publication.py
 ```
 
 This proves producer-to-publisher integrity and recovery behavior, not that fixture prose establishes
-live editorial quality. Bounded live stochastic comparisons are one-time release evidence: record the
+live editorial quality. Controlled heading-art success uses real raster bytes and verifies those bytes
+in the built release. Its unavailable branch preserves publication, and same-date replacement removes
+obsolete artwork. Only the external designer and image-generation seams are replaced; no live image
+API is needed. Bounded live stochastic comparisons are one-time release evidence: record the
 fixed evidence and prompt identities, admitted plan capacity, every observed attempt, marginal
 eligibility yield, selected default, and final explicit-date publication receipt. Keep those
 experiments and their exact-topology checks outside permanent pytest.
+
+The installed image-worker entry point has a separate offline runtime check. It executes the real
+worker with invalid input, proving the installed dependency bootstrap reaches request validation
+before any credential resolution or provider egress:
+
+```bash
+source source_me.sh && python3 tests/e2e/e2e_heading_image_runtime.py
+```
 
 Permanent offline tests protect stable contracts. Exact-Git and mirror E2Es separately protect their
 own infrastructure boundaries. Temporary implementation harnesses, historical shadow evaluation,
@@ -322,6 +367,11 @@ systemctl --user enable --now vosslab-daily-publication.timer
 The timer invokes `./make_blog.py --yesterday` at 04:00 America/Chicago. Systemd owns schedule and
 service lifecycle; Hermes owns only configured route execution inside one run. The per-date lock and
 automatic replacement make a repeated scheduled invocation safe for the same completed date.
+
+The service allows six hours for a run. Each isolated editorial route is separately bounded to five
+minutes and can make only its configured finite retries, so a slow provider degrades individual
+work instead of creating an unbounded retry loop. The service limit remains a last-resort guard for
+an unexpected whole-process hang.
 
 `automation/preflight_daily_blog_producer.py` is an optional operator diagnostic for producer
 configuration. The scheduled service does not invoke it as a separate gate.

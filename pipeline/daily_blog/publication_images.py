@@ -11,10 +11,12 @@ import daily_blog.agents
 import daily_blog.artifacts
 import daily_blog.editorial_stage_config
 import daily_blog.io_utils
+import daily_blog.illustration_contract
 import daily_blog.prompt_registry.definitions
 import daily_blog.prompt_registry.loader
 import daily_blog.publication_admission
 import daily_blog.schema
+import daily_blog.stage6_context
 
 
 MAX_DECORATOR_IMAGES = 3
@@ -164,8 +166,13 @@ def apply_image_decoration(
 	content = "\n\n".join(decorated) + "\n"
 	evidence_ids = tuple(sorted(set(post.evidence_ids) | {item.image_id for item in plan.placements}))
 	image_paths = tuple(sorted(by_id[item.image_id].markdown_path for item in plan.placements))
+	repositories = daily_blog.artifacts.resolve_evidence_scope(
+		evidence_ids, packets,
+		tuple(sorted(set(post.repositories) | {by_id[item.image_id].repository for item in plan.placements})),
+		post.packet_ids,
+	)
 	return daily_blog.artifacts.CompletePost.create(
-		post.report_date, packets, post.repositories, content, evidence_ids,
+		post.report_date, packets, repositories, content, evidence_ids,
 		post.publication_id, post.output_path, image_paths,
 	)
 
@@ -306,13 +313,14 @@ def build_image_catalog(
 class SelectedPublicationImage:
 	"""One stable evidence image selected by the final Markdown."""
 
-	evidence_id: str
+	# Generated art has no evidence ID; None is an explicit non-evidence identity.
+	evidence_id: str | None
 	source_asset_path: str
 	markdown_path: str
 	destination_path: str
 
 	#============================================
-	def to_dict(self) -> dict[str, str]:
+	def to_dict(self) -> dict[str, str | None]:
 		"""Return the inspectable producer-owned routing decision."""
 		return dataclasses.asdict(self)
 
@@ -335,6 +343,7 @@ class PublicationImageSelection:
 			or tuple(sorted(self.images, key=lambda item: item.markdown_path)) != self.images
 			or len({item.evidence_id for item in self.images}) != len(self.images)
 			or len({item.markdown_path for item in self.images}) != len(self.images)
+			# Only one optional non-evidence heading illustration exists per post.
 			or {item.source_asset_path for item in self.images} != set(self.assets)
 			or any(type(contents) is not bytes for contents in self.assets.values())
 		):
@@ -362,7 +371,12 @@ def resolve_final_post_images(
 		or type(available_assets) is not dict
 	):
 		raise RuntimeError("Final publication image resolution requires exact typed inputs.")
-	by_markdown_path = {image.publish_path: image for image in surface.allowed_images}
+	by_markdown_path: dict[str, daily_blog.stage6_context.PublicationImage | daily_blog.illustration_contract.GeneratedIllustration] = {
+		image.publish_path: image for image in surface.allowed_images
+	}
+	if surface.generated_illustration is not None:
+		art = surface.generated_illustration
+		by_markdown_path[art.publish_path] = art
 	if not set(post.image_paths).issubset(by_markdown_path):
 		raise RuntimeError("Final post references an image outside its machine-owned catalog.")
 	selected = []
@@ -373,6 +387,8 @@ def resolve_final_post_images(
 		contents = available_assets.get(asset_path)
 		if type(contents) is not bytes:
 			raise RuntimeError("Final post references an image whose bytes are unavailable.")
+		if type(image) is daily_blog.illustration_contract.GeneratedIllustration:
+			image.verify_bytes(contents)
 		pure = pathlib.PurePosixPath(markdown_path)
 		if (
 			pure.is_absolute()
@@ -382,7 +398,7 @@ def resolve_final_post_images(
 		):
 			raise RuntimeError("Final post image route is not date-owned.")
 		selected.append(SelectedPublicationImage(
-			image.evidence_id,
+			None if isinstance(image, daily_blog.illustration_contract.GeneratedIllustration) else image.evidence_id,
 			asset_path,
 			markdown_path,
 			f"docs/blog/posts/{markdown_path}",

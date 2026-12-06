@@ -1,3 +1,68 @@
+## 2026-11-06
+
+### Fixes and Maintenance
+
+- Stage 8 now supplies a missing MkDocs excerpt separator mechanically before sealing. A usable
+  model-authored post no longer fails publication solely for omitting this presentation marker;
+  prose, evidence, image paths, and existing separators remain unchanged.
+- Artwork parent identity canonicalizes excerpt packaging, and its cache key versions that identity
+  so prior cached artwork cannot turn the repair into a stale-binding failure.
+
+### Developer Tests and Notes
+
+- Reproduced the omitted-separator failure through the real strict-build publication E2E, then
+  verified publication with heading art and same-date replacement without art after the repair.
+- Added offline Stage 8 preservation/idempotence coverage for sectioned and unsectioned posts.
+- Full fast suite: 3663 passed. Production service retry exited zero and published November 5;
+  its exact live route returned HTTP 200 with bytes matching the terminal page-verification hash.
+
+## 2026-10-15
+
+### Fixes and Maintenance
+
+- Recompute the complete post's cited repository scope when optional screenshot decoration adds
+  evidence from another admitted repository. Preserve exact packet and catalog authority rather
+  than carrying stale pre-decoration scope into publication validation.
+
+### Developer Tests and Notes
+
+- Added an offline cross-repository screenshot regression that reproduced
+  `evidence_outside_repository_scope`; focused admission tests and controlled publication E2E pass.
+
+## 2026-10-07
+
+### Additions and New Features
+
+- Added a fresh optional heading-image designer after final post selection, followed by a bounded
+  installation-bound Hermes worker using Nous-managed Nano Banana Pro. Generated conceptual art is
+  labeled as AI-generated, uses machine-owned date paths, and remains separate from Git evidence.
+
+### Behavior or Interface Changes
+
+- Publication surfaces now use v2 and bundles use v10. Assets exactly match final image references;
+  separately sealed illustration metadata and raster bytes are rechecked before transfer or reuse.
+- Expected illustration unavailability preserves the complete post; successful images are cached by
+  selected post and prompt/model identity, while failed attempts remain retryable.
+
+### Developer Tests and Notes
+
+- Added offline optionality, sealed-art integrity, and subset-bundle reuse coverage. Extended the
+  controlled publication E2E to verify built image bytes, unavailable-art publication, and removal
+  of obsolete artwork on same-date replacement. Added an offline installed-worker launcher proof.
+- A separate live Nous-managed Nano Banana Pro call returned a valid 1376-by-768 PNG. The actual
+  launcher check exposed and repaired a filename-versus-module invocation mismatch. Final admission
+  now rechecks artwork's selected-body binding through metadata and heading repair. No production
+  publication was changed.
+
+## 2026-09-23
+
+### Fixes and Maintenance
+
+- Limited each isolated daily-blog editorial route to five minutes and extended the run-level
+  systemd deadline to six hours. A slow or unavailable model call now becomes a typed,
+  finite-retry/degradation result soon enough for the remaining eligible candidates and recovery
+  ladder to continue, while the wider service deadline accommodates an unusually busy full run.
+
 ## 2026-09-11
 
 ### Behavior or Interface Changes

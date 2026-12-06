@@ -538,6 +538,16 @@ PUBLICATION_URL_PROMPT_SET = RegisteredPromptSet(
 		),
 	),
 )
+HEADING_IMAGE_PROMPT_SET = RegisteredPromptSet(
+	"stage7.heading-image", "heading-image-v1", (
+		_resource(
+			"designer", "heading_image_designer_v1.txt",
+			"21edd015d74a4038f2f9fcf560c9f2dcae83803e7c41e7d59b41f73d6db0245f",
+			("post",), "heading-image-design-json.v1",
+		),
+	),
+)
+HEADING_IMAGE_RESOURCE = HEADING_IMAGE_PROMPT_SET.resource_by_key("designer")
 REGISTERED_PROMPT_SETS = types.MappingProxyType({
 	prompt_set.stage_key: prompt_set
 	for prompt_set in (
@@ -550,6 +560,7 @@ REGISTERED_PROMPT_SETS = types.MappingProxyType({
 		CANDIDATE_SET_REVIEW_PROMPT_SET,
 		CONTEXT_REDUCTION_PROMPT_SET,
 		IMAGE_DECORATION_PROMPT_SET,
+		HEADING_IMAGE_PROMPT_SET,
 		PUBLICATION_URL_PROMPT_SET,
 	)
 })
