@@ -1,23 +1,23 @@
-# Repository outline: vosslab/brick-track-planner
+# Repository outline: vosslab/nilbc-web
 
 ## Assignment identity: generator-1
 
-### Frame the movement: editing a crowded plan with confidence
+### Open with the change: a club archive becomes a connected historical record
 
-Tell the November 27 update as a usability-and-scope story: the planner is making its flat LEGO track plans easier to build, adjust, inspect, and share. The most consequential technical thread is predictable editing when pieces overlap or sit close together. Rather than a list of new controls, trace how selection, movement, snapping feedback, and undo now give a designer clearer ways to resolve ambiguity without losing the plan. <!-- evidence: ev-f87b943d345455fc, ev-15da43ce948b1e60 -->
+Frame the Dec. 15 update as more than a batch of added photographs: the site now presents NILTC’s history through dated exhibits, named builders and models, and links to contemporary coverage and source material. It reaches back to the club’s first shows in 2002 and spans library, museum, and convention displays. The central movement is from collecting pages by event toward a source-linked archive where a reader can follow the people, places, and models across time. <!-- evidence: ev-5375abc8dcfece08 -->
 
-### Make overlapping-track edits legible
+### Follow the practical work behind a finished display
 
-Explain the editor behavior through concrete interactions: a click selects the top piece, **Next track here** cycles overlapping candidates, and dragging in the gap between crossover routes pans instead of grabbing track. Arrow keys move selected pieces one stud at a time even in rotated views, and each move can be undone. Grid-step selection and rail-snap/placement-competition feedback make the choice of destination more explicit. The technical story is about clarifying intent at the point where selection and placement would otherwise compete. <!-- evidence: ev-3782c0429da258c8, ev-03472e4798080d42, ev-28e278972258dc45 -->
+Use the setup story as a concrete thread through that archive. Members measuring tables and unpacking track show that exhibits require coordinated work before the models are ready for visitors; the finished displays make that work legible, including Geneva’s underwater scene placed beneath the tables. This gives the historical material a physical dimension: the archive records not only what the club displayed, but how its members assembled a shared exhibit. <!-- evidence: ev-5375abc8dcfece08 -->
 
-### Connect editor improvements to plans people can use
+### Shift browsing from show dates to what members build
 
-Use Joel's 10-to-0 offset mainline as the grounded example: the layout was corrected to pair R120 curves outside with R104 curves inside each turn, and rerailer straights were added before, between, and after both S-bends. Preserve the limitation rather than presenting the geometry as proven: fractional straight lengths remain unconfirmed, and Joel reported that some larger trains struggled. A related sharing improvement lets members choose baseplate colors and patterns, saves the appearance with the layout, and carries it into PNG, WebP, and PDF exports. The catalog additions—LEGO's 8×12 rerailing ramp, two TrixBrix buffer stops, and two LEGO S16 pieces—broaden the physical parts that plans can represent. <!-- evidence: ev-0b84aab66db4619e, ev-f87b943d345455fc, ev-a791d258a38f0e60, ev-3d6b39cce88372a8 -->
+Explain how the new “What We Build” galleries complement event-by-event browsing. Several themes—including factories, bridges, landscapes, interiors, lights, and railway stations—now organize 36 reviewed photos apiece. Because the galleries reuse reviewed images and connect models with builders and their original show context, they create another route into the same history: visitors can browse by subject without losing provenance. <!-- evidence: ev-5375abc8dcfece08 -->
 
-### Explain the deliberate move toward flat layouts
+### Make curation and provenance part of the technical story
 
-Put the feature work in context: this update removes track-height data and height-based placement rules, making flat arrangements the supported model. BlueBrick imports now report when elevation is ignored rather than silently suggesting that imported height is preserved. This is a product boundary, not merely an implementation cleanup; distinguish the improved flat-plan workflow from any future need to model ramps or elevated track. <!-- evidence: ev-e5f6fe9953c14acd, ev-f87b943d345455fc -->
+Emphasize that expansion was paired with editorial controls. The update removes misattributed or unsupported convention models, keeps uncertain material private, deduplicates reposts, and preserves originals while correcting filenames, credits, and captions. These choices make the archive more trustworthy: attribution and source status are treated as part of publishing, not as metadata cleanup to postpone until after pages go live. <!-- evidence: ev-5375abc8dcfece08 -->
 
-### Close on the unresolved proof
+### Leave an evidence-based next question
 
-End with the remaining question raised by the example itself: how should the planner communicate and validate physical fit when an example contains unconfirmed fractional lengths and reports of larger trains struggling? The evidence supports describing the revised geometry and caveat, not claiming real-world validation. A later writer can ask what measurements, train-clearance checks, or member testing would turn these arrangements from plausible drawings into dependable build guidance. <!-- evidence: ev-0b84aab66db4619e -->
+Close by asking how future additions can keep the archive’s provenance and review standards intact as its themed collections grow. The update establishes reviewed galleries, source links, corrections, and a boundary between public and uncertain material, but the evidence does not describe a formal ongoing review rubric or how disputed attributions are resolved. Present that as an open maintenance question, not a demonstrated flaw. <!-- evidence: ev-5375abc8dcfece08 -->
